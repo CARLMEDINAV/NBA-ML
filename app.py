@@ -170,15 +170,15 @@ AVAILABILITY_MODEL = {
         "se aplica 5,53, la estimación de 2024-25, como corrección conservadora."
     ),
 }
+TOTAL_INJURY_SCORING_FACTOR = 0.35
 INJURY_MODEL_NOTE = (
-    "El total del partido sigue sin usar lesiones. Para ganador, margen y "
-    "hándicap, la app aplica un ajuste experimental: el margen del equipo baja "
-    "5,53 puntos por cada fracción completa del PRA de su top-5 de baja "
-    "confirmada (Out) y sube lo mismo por la fracción del rival. El coeficiente "
-    "se estimó en 2024-25 y se evaluó en 2025-26; el holdout aislado fue 8,17, "
-    "así que 5,53 es conservador. Solo aplica a bajas Out de jugadores del top-5 "
-    "con al menos 1 partido y PRA 2026-27; día a día, dudas y jugadores sin "
-    "muestra no se ajustan. No es un modelo de minutos ni una probabilidad oficial."
+    "Ajuste experimental de disponibilidad: el margen usa el coeficiente "
+    "histórico top-5 PRA (5,53 puntos por fracción de PRA ausente). El total "
+    "también se ajusta: por cada baja Out clave se descuenta el 35% de sus "
+    "puntos por partido estimados, como reserva conservadora por reemplazo. "
+    "P(over) e intervalo se recalculan con los residuos históricos del total. "
+    "El factor de anotación no está calibrado/validado como modelo independiente; "
+    "solo considera bajas Out con estadísticas 2026-27 y no es una probabilidad oficial."
 )
 INJURY_IMPACT_NOTE = (
     "Para cada equipo se calcula qué fracción del PRA de su top-5 está de baja. "
@@ -1731,6 +1731,8 @@ def _empty_availability(team: str | None = None) -> dict[str, Any]:
         "team": team,
         "missing_share": 0.0,
         "missing_pra": 0.0,
+        "missing_pts": 0.0,
+        "total_impact_points": 0.0,
         "top5_pra": None,
         "impact_points": 0.0,
         "players": [],
@@ -1749,6 +1751,7 @@ def _team_availability(team: dict[str, Any] | None) -> dict[str, Any]:
 
     players: list[dict[str, Any]] = []
     missing_pra = 0.0
+    missing_pts = 0.0
     for injury in team.get("injuries", []):
         if injury.get("status_class") != "out" or not injury.get("is_key_player"):
             continue
@@ -1762,6 +1765,15 @@ def _team_availability(team: dict[str, Any] | None) -> dict[str, Any]:
         if not math.isfinite(pra_value) or pra_value <= 0:
             continue
         missing_pra += pra_value
+        pts_value = (injury.get("stats") or {}).get("pts")
+        try:
+            pts_value = float(pts_value) if pts_value is not None else 0.0
+        except (TypeError, ValueError):
+            pts_value = 0.0
+        if math.isfinite(pts_value) and pts_value > 0:
+            missing_pts += pts_value
+        else:
+            pts_value = 0.0
         players.append(
             {
                 "player_name": injury.get("player_name"),
@@ -1769,6 +1781,8 @@ def _team_availability(team: dict[str, Any] | None) -> dict[str, Any]:
                 "status": injury.get("status"),
                 "status_label": injury.get("status_label"),
                 "pra": round(pra_value, 1),
+                "pts": round(pts_value, 1),
+                "total_impact_points": round(-TOTAL_INJURY_SCORING_FACTOR * pts_value, 2),
                 "impact_points": (
                     round(-AVAILABILITY_COEFFICIENT * pra_value / top5_value, 2)
                     if top5_value > 0
@@ -1782,6 +1796,8 @@ def _team_availability(team: dict[str, Any] | None) -> dict[str, Any]:
         "team": team.get("team"),
         "missing_share": round(share, 4),
         "missing_pra": round(missing_pra, 1),
+        "missing_pts": round(missing_pts, 1),
+        "total_impact_points": round(-TOTAL_INJURY_SCORING_FACTOR * missing_pts, 2),
         "top5_pra": round(top5_value, 1) if top5_value > 0 else None,
         "impact_points": round(-AVAILABILITY_COEFFICIENT * share, 2),
         "players": players,
@@ -1807,6 +1823,9 @@ def _availability_summary_text(availability: dict[str, Any] | None) -> str:
             if names:
                 detail += f" ({names})"
             parts.append(detail)
+    if availability.get("total_adjusted"):
+        total_shift = float(availability.get("total_shift") or 0)
+        parts.append(f"total {total_shift:+.1f} pts; P(over) e intervalo recalculados")
     return "Ajuste por bajas: " + " · ".join(parts) if parts else ""
 
 
@@ -1816,7 +1835,7 @@ def _apply_availability_adjustment(
     away_team: dict[str, Any] | None,
     artifact: dict[str, Any],
 ) -> dict[str, Any]:
-    """Ajusta margen, ganador y hándicap; nunca el total ni las props."""
+    """Ajusta margen y total; recalcula probabilidades con residuos históricos."""
     home = _team_availability(home_team)
     away = _team_availability(away_team)
     base_margin = result.get("predicted_margin")
@@ -1825,6 +1844,12 @@ def _apply_availability_adjustment(
     base_home_score = result.get("projected_home_score")
     base_away_score = result.get("projected_away_score")
     base_cover = result.get("home_cover_probability")
+    base_total = result.get("predicted_total")
+    base_over_probability = result.get("probability_over")
+    base_interval = result.get("interval_80")
+    total_shift = float(home.get("total_impact_points") or 0) + float(
+        away.get("total_impact_points") or 0
+    )
 
     availability: dict[str, Any] = {
         "model_adjusted": False,
@@ -1842,6 +1867,9 @@ def _apply_availability_adjustment(
             "home_cover_probability": base_cover,
         },
         "total_adjusted": False,
+        "base_predicted_total": base_total,
+        "base_probability_over": base_over_probability,
+        "total_shift": 0.0,
         "note": INJURY_MODEL_NOTE,
     }
 
@@ -1851,8 +1879,34 @@ def _apply_availability_adjustment(
     result["base_projected_home_score"] = base_home_score
     result["base_projected_away_score"] = base_away_score
     result["base_home_cover_probability"] = base_cover
+    result["base_predicted_total"] = base_total
+    result["base_probability_over"] = base_over_probability
+
+    adjusted_total = float(base_total) + total_shift if base_total is not None and not pd.isna(base_total) else base_total
+    if total_shift < -1e-9 and adjusted_total is not None:
+        total_residuals = np.asarray(artifact.get("residuals", []), dtype=float)
+        result["predicted_total"] = adjusted_total
+        if base_interval is not None:
+            result["interval_80"] = (
+                float(base_interval[0]) + total_shift,
+                float(base_interval[1]) + total_shift,
+            )
+        if result.get("line") is not None and total_residuals.size:
+            result["probability_over"] = float(
+                np.mean(total_residuals > (float(result["line"]) - adjusted_total))
+            )
+        availability["total_adjusted"] = True
+        availability["total_shift"] = round(total_shift, 2)
+        availability["adjusted_predicted_total"] = round(adjusted_total, 2)
 
     if base_margin is None or pd.isna(base_margin):
+        if availability["total_adjusted"]:
+            availability["model_adjusted"] = True
+            availability["adjusted"] = {
+                "predicted_total": result.get("predicted_total"),
+                "probability_over": result.get("probability_over"),
+                "interval_80": result.get("interval_80"),
+            }
         result["availability"] = availability
         return result
 
@@ -1861,6 +1915,17 @@ def _apply_availability_adjustment(
         - float(home.get("missing_share") or 0)
     )
     if abs(shift) < 1e-9:
+        if availability["total_adjusted"]:
+            availability["model_adjusted"] = True
+            availability["adjusted"] = {
+                "predicted_total": result.get("predicted_total"),
+                "probability_over": result.get("probability_over"),
+                "interval_80": result.get("interval_80"),
+            }
+            if base_margin is not None and not pd.isna(base_margin):
+                total_now = result.get("predicted_total")
+                result["projected_home_score"] = (float(total_now) + float(base_margin)) / 2
+                result["projected_away_score"] = (float(total_now) - float(base_margin)) / 2
         result["availability"] = availability
         return result
 
@@ -1898,6 +1963,10 @@ def _apply_availability_adjustment(
     availability.update(
         {
             "model_adjusted": True,
+            "total_adjusted": availability["total_adjusted"],
+            "total_shift": round(total_shift, 2),
+            "adjusted_predicted_total": result.get("predicted_total"),
+            "adjusted_probability_over": result.get("probability_over"),
             "margin_shift": round(shift, 4),
             "adjusted": {
                 "predicted_margin": adjusted_margin,
@@ -1906,6 +1975,9 @@ def _apply_availability_adjustment(
                 "projected_home_score": adjusted_home_score,
                 "projected_away_score": adjusted_away_score,
                 "home_cover_probability": adjusted_cover,
+                "predicted_total": result.get("predicted_total"),
+                "probability_over": result.get("probability_over"),
+                "interval_80": result.get("interval_80"),
             },
             "summary": _availability_summary_text(
                 {"model_adjusted": True, "home": home, "away": away}
