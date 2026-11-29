@@ -2373,7 +2373,7 @@ async function loadTeammateAbsenceImpact() {
 }
 
 function activateResultsView(name) {
-  const validViews = ["history", "performance", "calibration", "errors", "models"];
+  const validViews = ["history", "performance", "calibration", "errors", "models", "injuries"];
   const view = validViews.includes(name) ? name : "history";
   $$(".results-nav-btn").forEach((button) => {
     const active = button.dataset.resultsView === view;
