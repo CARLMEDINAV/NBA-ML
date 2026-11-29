@@ -190,6 +190,7 @@
           <button class="results-nav-btn" type="button" role="tab" id="results-tab-performance" aria-selected="false" aria-controls="results-view-performance" data-results-view="performance">Rendimiento</button>
           <button class="results-nav-btn" type="button" role="tab" id="results-tab-calibration" aria-selected="false" aria-controls="results-view-calibration" data-results-view="calibration">Calibración</button>
           <button class="results-nav-btn" type="button" role="tab" id="results-tab-errors" aria-selected="false" aria-controls="results-view-errors" data-results-view="errors">Errores extremos</button>
+          <button class="results-nav-btn" type="button" role="tab" id="results-tab-injuries" aria-selected="false" aria-controls="results-view-injuries" data-results-view="injuries">Ajuste por bajas</button>
         </nav>
         <section class="results-view is-active" id="results-view-history" role="tabpanel" aria-labelledby="results-tab-history">
           <div class="results-display-row">
@@ -248,6 +249,12 @@
             </table>
           </div>
           <p class="table-note">Estos partidos sirven para investigar posibles causas; una desviación aislada no demuestra qué variable falló.</p>
+        </section>
+        <section class="results-view" id="results-view-injuries" role="tabpanel" aria-labelledby="results-tab-injuries" hidden>
+          <div class="section-head compact"><div><h3>Ajuste histórico por bajas confirmadas</h3><p class="muted">Compara el modelo base con una predicción corregida usando únicamente reportes de disponibilidad guardados antes del tip-off.</p></div><button class="btn btn-ghost" type="button" id="resultsInjuryRefresh">Actualizar</button></div>
+          <div class="summary-grid" id="resultsInjurySummary" aria-live="polite"></div>
+          <div class="table-wrap"><table aria-label="Evaluación histórica del ajuste por bajas"><thead><tr><th>Métrica</th><th class="num">Base</th><th class="num">Con bajas</th><th class="num">Diferencia</th></tr></thead><tbody id="resultsInjuryBody"><tr><td colspan="4">Cargando evaluación…</td></tr></tbody></table></div>
+          <p class="table-note" id="resultsInjuryNote">Solo se incluirán partidos con snapshot histórico verificable. Las bajas conocidas después del inicio no se aplican retroactivamente.</p>
         </section>
       </section>
 
