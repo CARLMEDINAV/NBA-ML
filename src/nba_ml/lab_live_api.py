@@ -225,6 +225,11 @@ def project_live_total(
         + (1.0 - live_weight) * prior_points_per_second
     )
     projected = current + remaining_seconds * blended_remaining_rate
+    # If observed pace is below the pregame pace, don't let the prior push
+    # the final estimate above the observed pace projection. This keeps the
+    # live forecast conservative while retaining prior shrinkage otherwise.
+    if live_points_per_second < prior_points_per_second:
+        projected = min(projected, pace_projection)
     projected = max(float(current), projected)
     return {
         "current_total": current,
