@@ -244,7 +244,10 @@ def test_predict_injury_adjustment(monkeypatch):
     )
     assert payload["predicted_margin"] < base["predicted_margin"]
     assert payload["home_win_probability"] < base["home_win_probability"]
-    assert payload["predicted_total"] == pytest.approx(base["predicted_total"])
+    assert payload["availability"]["total_adjusted"] is True
+    assert payload["predicted_total"] < base["predicted_total"]
+    assert payload["base_predicted_total"] == pytest.approx(base["predicted_total"])
+    assert payload["probability_over"] != pytest.approx(base["probability_over"])
     assert "Ajuste por bajas" in payload["analysis"]
 
 
@@ -305,7 +308,9 @@ def test_upcoming_injury_adjustment(monkeypatch):
     assert adjusted_game["home_win_probability"] != pytest.approx(
         base_game["home_win_probability"]
     )
-    assert adjusted_game["predicted_total"] == pytest.approx(
+    assert adjusted_game["availability"]["total_adjusted"] is True
+    assert adjusted_game["predicted_total"] < base_game["predicted_total"]
+    assert adjusted_game["base_predicted_total"] == pytest.approx(
         base_game["predicted_total"]
     )
 
