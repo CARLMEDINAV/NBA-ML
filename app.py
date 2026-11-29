@@ -177,7 +177,7 @@ INJURY_MODEL_NOTE = (
     "también se ajusta: por cada baja Out clave se descuenta el 35% de sus "
     "puntos por partido estimados, como reserva conservadora por reemplazo. "
     "P(over) e intervalo se recalculan con los residuos históricos del total. "
-    "El factor de anotación no está calibrado/validado como modelo independiente; "
+    "El coeficiente aislado del holdout fue 8,17; el factor de anotación no está calibrado/validado como modelo independiente; "
     "solo considera bajas Out con estadísticas 2026-27 y no es una probabilidad oficial."
 )
 INJURY_IMPACT_NOTE = (
@@ -197,8 +197,7 @@ INJURY_LIMITATIONS = [
     "El ajuste solo aplica a bajas confirmadas (Out) de jugadores del top-5 con "
     "al menos 1 partido y PRA 2026-27. Día a día, dudas, jugadores sin muestra "
     "y cambios de última hora no se ajustan.",
-    "El total del partido y los props no se ajustan: solo cambian el margen, el "
-    "ganador y el hándicap. No se modelan minutos ni la sustitución del jugador.",
+    "El total y P(over) reciben un ajuste experimental por anotación ausente; los props no se ajustan. El margen, ganador y hándicap usan el ajuste PRA. No se modelan minutos ni la sustitución real del jugador.",
     "La calibración histórica define 'ausente' como cualquier jugador del top-5 "
     "de PRA de la temporada anterior que no jugó, no solo las bajas Out de ESPN; "
     "la app aplica solo Out, así que el coeficiente es aproximado.",
@@ -1881,6 +1880,7 @@ def _apply_availability_adjustment(
     result["base_home_cover_probability"] = base_cover
     result["base_predicted_total"] = base_total
     result["base_probability_over"] = base_over_probability
+    result["base_interval_80"] = base_interval
 
     adjusted_total = float(base_total) + total_shift if base_total is not None and not pd.isna(base_total) else base_total
     if total_shift < -1e-9 and adjusted_total is not None:
@@ -4044,6 +4044,16 @@ def upcoming(
             "interval_low": low,
             "interval_high": high,
             "probability_over": probability,
+            "base_predicted_total": result.get("base_predicted_total"),
+            "base_probability_over": result.get("base_probability_over"),
+            "base_interval_low": (
+                result["base_interval_80"][0]
+                if result.get("base_interval_80") is not None else None
+            ),
+            "base_interval_high": (
+                result["base_interval_80"][1]
+                if result.get("base_interval_80") is not None else None
+            ),
             "lean": lean,
             "total_side": lean,
             "total_label": _total_label(lean, line),
