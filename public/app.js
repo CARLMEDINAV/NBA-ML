@@ -97,6 +97,9 @@ function availabilityText(availability) {
     const impact = signed(side.impact_points, 1);
     parts.push(`${team} ${impact} pts${names.length ? ` (${names.join(", ")})` : ""}`);
   }
+  if (availability?.total_adjusted) {
+    parts.push("total " + signed(availability.total_shift, 1) + " pts · P(over) recalculada");
+  }
   return parts.join(" · ");
 }
 
@@ -560,7 +563,7 @@ function upcomingCard(game) {
   const width = probability === null ? 0 : Math.round(probability * 100);
   return '<article class="upcoming-game-card signal-' + tone + '"><div class="upcoming-card-top"><span>' + esc(shortDate(chileGameDate(game.date, game.time_et))) + ' · ' + esc(chileGameTime(game.date, game.time_et) || "Hora por confirmar") + '</span><span class="pill ' + (tone === "over" ? "pill-over" : tone === "under" ? "pill-under" : "pill-neutral") + '">' + esc(side || "NEUTRAL") + '</span></div>' +
     '<div class="upcoming-matchup"><div class="upcoming-team">' + upcomingTeamLogo(game.away) + '<strong>' + esc(game.away || "Visitante") + '</strong><small>VISITANTE</small></div><span class="upcoming-at">@</span><div class="upcoming-team">' + upcomingTeamLogo(game.home) + '<strong>' + esc(game.home || "Local") + '</strong><small>LOCAL</small></div></div>' +
-    '<div class="upcoming-total"><span>Total proyectado</span><strong>' + num(game.predicted_total) + '</strong></div><div class="upcoming-card-stats"><div><small>IC 80%</small><strong>' + num(game.interval_low,0) + "–" + num(game.interval_high,0) + '</strong></div><div><small>P(over)</small><strong>' + pct(game.probability_over) + '</strong></div><div><small>Hándicap</small><strong>' + esc(game.model_handicap || "—") + '</strong></div></div>' +
+    '<div class="upcoming-total"><span>' + (game.availability?.total_adjusted ? "Total ajustado por bajas" : "Total proyectado") + '</span><strong>' + num(game.predicted_total) + '</strong>' + (game.availability?.total_adjusted ? '<small class="win-prob-base">base ' + num(game.base_predicted_total) + '</small>' : '') + '</div><div class="upcoming-card-stats"><div><small>IC 80%</small><strong>' + num(game.interval_low,0) + "–" + num(game.interval_high,0) + '</strong></div><div><small>P(over)</small><strong>' + pct(game.probability_over) + '</strong></div><div><small>Hándicap</small><strong>' + esc(game.model_handicap || "—") + '</strong></div></div>' +
     '<div class="upcoming-probability"><div><span>Probabilidad OVER</span><b>' + (probability === null ? "—" : width + "%") + '</b></div><div class="upcoming-probability-track"><i style="width:' + width + '%"></i></div></div></article>';
 }
 function setUpcomingView(view, persist) {
