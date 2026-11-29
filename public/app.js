@@ -120,8 +120,8 @@ function winProbabilityCell(game) {
   const baseLines = (value) =>
     value === null ? "" : `<small class="win-prob-base">base ${pct(value)}</small>`;
   return `<div class="win-probability-cell">
-    <span class="win-prob-away"><small>VISITANTE</small><strong>${pct(awayProbability)}</strong>${baseLines(baseAway)}</span>
-    <span class="win-prob-home"><small>LOCAL</small><strong>${pct(homeProbability)}</strong>${baseLines(adjusted ? base : null)}</span>
+    <span class="win-prob-away"><small>VISITA</small><strong>${pct(awayProbability)}</strong>${baseLines(baseAway)}</span>
+    <span class="win-prob-home"><small>LOCAL · CASA</small><strong>${pct(homeProbability)}</strong>${baseLines(adjusted ? base : null)}</span>
   </div>`;
 }
 
@@ -562,7 +562,7 @@ function upcomingCard(game) {
     '<div class="upcoming-matchup"><div class="upcoming-team">' + upcomingTeamLogo(game.away) + '<strong>' + esc(game.away || "Visitante") + '</strong><small>VISITANTE</small></div><span class="upcoming-at">@</span><div class="upcoming-team">' + upcomingTeamLogo(game.home) + '<strong>' + esc(game.home || "Local") + '</strong><small>LOCAL</small></div></div>' +
     '<div class="upcoming-total"><span>Total proyectado</span><strong>' + num(game.predicted_total) + '</strong></div><div class="upcoming-card-stats"><div><small>IC 80%</small><strong>' + num(game.interval_low,0) + "–" + num(game.interval_high,0) + '</strong></div><div><small>P(over)</small><strong>' + pct(game.probability_over) + '</strong></div><div><small>Hándicap</small><strong>' + esc(game.model_handicap || "—") + '</strong></div></div>' +
     '<div class="upcoming-probability"><div><span>Probabilidad OVER</span><b>' + (probability === null ? "—" : width + "%") + '</b></div><div class="upcoming-probability-track"><i style="width:' + width + '%"></i></div></div>' +
-    (game.availability?.model_adjusted ? '<div class="upcoming-injury-impact"><div class="upcoming-injury-head"><strong>AJUSTE POR BAJAS CONFIRMADAS</strong><span>Ganador · margen · hándicap</span></div><div class="upcoming-injury-detail">' + availabilityHtml(game.availability) + '</div><div class="upcoming-injury-probability"><span>Prob. ganador local</span><strong>' + pct(game.home_win_probability) + '</strong><small>Base ' + pct(game.base_home_win_probability) + '</small></div><small class="upcoming-injury-footnote">El total y P(over) no se ajustan por lesiones.</small></div>' : (game.availability ? '<div class="upcoming-injury-impact is-neutral"><strong>BAJAS</strong><span>Sin baja clave confirmada que active el ajuste.</span></div>' : '')) +
+    (game.availability?.model_adjusted ? '<section class="upcoming-injury-impact"><div class="upcoming-injury-head"><strong>IMPACTO DE AUSENCIAS</strong><span>Margen y hándicap</span></div><div class="upcoming-injury-detail">' + availabilityHtml(game.availability) + '</div><div class="upcoming-injury-probability"><span>Prob. victoria local</span><strong>' + pct(game.home_win_probability) + '</strong><small>Base ' + pct(game.base_home_win_probability) + '</small></div><small class="upcoming-injury-footnote">Sin ajuste en total ni P(over).</small></section>' : (game.availability ? '<div class="upcoming-injury-impact is-neutral"><strong>DISPONIBILIDAD</strong><span>No hay bajas clave que modifiquen la proyección.</span></div>' : '')) +
     '</article>';
 }
 function setUpcomingView(view, persist) {
