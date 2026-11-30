@@ -30,6 +30,7 @@ from ..config import (
     TARGET,
     ensure_directories,
 )
+from .arenas import travel_miles_between
 from .download import load_raw
 
 LOG = logging.getLogger(__name__)
@@ -54,6 +55,22 @@ SCHEDULE_FEATURES: tuple[str, ...] = (
     "games_last_7d",
     "games_last_14d",
     "season_game_no",
+    # Racha de sede: juegos seguidos en la misma condicion (localia o gira)
+    # incluyendo el actual. Se reinicia al cambiar de temporada.
+    "site_streak",
+    # Racha de sede que acaba de terminar al cambiar de sede; 0 si el juego
+    # continua en la misma sede o es el primero de temporada.
+    "prev_site_streak",
+    # Millas recorridas desde el sitio del partido anterior al actual.
+    # NaN en el primer partido de temporada (no hay partido previo en la misma
+    # temporada) y en partidos cuyo equipo/sitio no esta en el mapa de arenas.
+    "travel_miles",
+)
+
+# Features cuyo valor se deriva del ultimo estado conocido del equipo, no de
+# una columna del estado: se calculan en ``build_feature_row``.
+SITE_TRAVEL_FEATURES: frozenset[str] = frozenset(
+    {"site_streak", "prev_site_streak", "travel_miles"}
 )
 
 # Features por equipo (se duplican con sufijo _home / _away).
@@ -71,6 +88,8 @@ DERIVED_FEATURES: tuple[str, ...] = (
     "elo_diff",
     "rest_diff",
     "b2b_sum",
+    "travel_sum",  # millas totales que viajan ambos equipos al partido
+    "streak_diff",  # racha de sede local menos racha de sede visitante
     "pace_sum",
     "off_rtg_sum",
     "def_rtg_sum",
@@ -229,9 +248,31 @@ def _count_prior_games(dates: pd.Series, days: int) -> pd.Series:
     return pd.Series(counts, index=dates.index, dtype="int64")
 
 
+def neutral_game_ids(frame: pd.DataFrame) -> set[str]:
+    """Partidos de sede neutral: ninguno de los dos equipos figura como local.
+
+    La API de ESPN marca ambos equipos como visitantes en los NBA Mexico/Paris
+    Games y ``team_games_recent.csv`` no incluye columna ``is_neutral``, asi
+    que se detecta por el par de filas. El dataset de entrenamiento los excluye
+    (``_valid_home_games``); aqui solo sirven para ignorarlos en sede/viaje.
+    """
+    if frame.empty:
+        return set()
+    home_counts = frame.groupby("game_id")["is_home"].sum()
+    sizes = frame.groupby("game_id")["is_home"].size()
+    return set(home_counts[(home_counts == 0) & (sizes >= 2)].index)
+
+
 def add_team_features(team_games: pd.DataFrame) -> pd.DataFrame:
-    """Anade promedios moviles, forma de la temporada y descanso (pre-partido)."""
+    """Anade promedios moviles, forma de la temporada, descanso y sede/viaje.
+
+    Todas las features son pre-partido (``shift(1)`` donde aplica). Los
+    partidos de sede neutral se ignoran en sede/viaje: quedan en NaN y no
+    interrumpen la racha ni la cadena de viaje del equipo, replicando el
+    dataset de entrenamiento, que los descarta por completo.
+    """
     frame = team_games.sort_values(["team_id", "game_date", "game_id"]).reset_index(drop=True)
+    neutrals = neutral_game_ids(frame)
 
     chunks: list[pd.DataFrame] = []
     for _, group in frame.groupby("team_id", sort=False):
@@ -256,6 +297,36 @@ def add_team_features(team_games: pd.DataFrame) -> pd.DataFrame:
         group["games_last_7d"] = _count_prior_games(group["game_date"], 7)
         group["games_last_14d"] = _count_prior_games(group["game_date"], 14)
         group["season_game_no"] = group.groupby("season").cumcount() + 1
+
+        # Sede y viaje sobre la subsecuencia no neutral (transparente).
+        counted = group[~group["game_id"].isin(neutrals)]
+        site = counted["is_home"].astype("int8")
+        season = counted["season"]
+        site_changed = site != site.shift(1)
+        season_changed = season != season.shift(1)
+        run_start = site_changed | season_changed
+        run_id = run_start.cumsum()
+        streak = counted.groupby(run_id).cumcount() + 1
+        prev_streak = np.where(
+            site_changed & ~season_changed, streak.shift(1).fillna(0.0), 0.0
+        )
+
+        venue = pd.Series(
+            np.where(counted["is_home"], counted["team_id"], counted["opponent_id"]),
+            index=counted.index,
+        )
+        origin = venue.shift(1).where(~season_changed)
+        travel = [
+            travel_miles_between(prev, current)
+            for prev, current in zip(origin, venue)
+        ]
+
+        group["site_streak"] = np.nan
+        group["prev_site_streak"] = np.nan
+        group["travel_miles"] = np.nan
+        group.loc[counted.index, "site_streak"] = streak.to_numpy(dtype=float)
+        group.loc[counted.index, "prev_site_streak"] = prev_streak
+        group.loc[counted.index, "travel_miles"] = travel
 
         chunks.append(group)
 
@@ -342,6 +413,8 @@ def add_derived_features(frame: pd.DataFrame) -> pd.DataFrame:
     result["elo_diff"] = result["elo_home"] - result["elo_away"]
     result["rest_diff"] = result["days_rest_home"] - result["days_rest_away"]
     result["b2b_sum"] = result["is_b2b_home"] + result["is_b2b_away"]
+    result["travel_sum"] = result["travel_miles_home"] + result["travel_miles_away"]
+    result["streak_diff"] = result["site_streak_home"] - result["site_streak_away"]
     result["pace_sum"] = result["pace_roll10_home"] + result["pace_roll10_away"]
     result["off_rtg_sum"] = result["off_rtg_roll10_home"] + result["off_rtg_roll10_away"]
     result["def_rtg_sum"] = result["def_rtg_roll10_home"] + result["def_rtg_roll10_away"]
@@ -453,6 +526,24 @@ def build_team_state(team_games: pd.DataFrame, as_of: str | pd.Timestamp | None 
             history["game_date"].dt.strftime("%Y-%m-%d").tail(10).tolist()
         )
 
+        # Sede/viaje para el proximo partido: se toman del ultimo partido no
+        # neutral (los neutrales quedan en NaN y son transparentes). Si el
+        # equipo solo tiene partidos neutrales se comporta como temporada nueva.
+        site_history = history[history["site_streak"].notna()]
+        if site_history.empty:
+            state["last_site_streak"] = 0.0
+            state["last_site_is_home"] = False
+            state["last_game_site_venue"] = np.nan
+        else:
+            site_last = site_history.iloc[-1]
+            state["last_site_streak"] = float(site_last["site_streak"])
+            state["last_site_is_home"] = bool(site_last["is_home"])
+            state["last_game_site_venue"] = (
+                int(site_last["team_id"])
+                if site_last["is_home"]
+                else int(site_last["opponent_id"])
+            )
+
         states.append(state)
 
     state_frame = pd.DataFrame(states)
@@ -462,6 +553,34 @@ def build_team_state(team_games: pd.DataFrame, as_of: str | pd.Timestamp | None 
     return state_frame
 
 
+def _next_site_and_travel(
+    state: pd.Series, role_is_home: bool, host_team_id: int
+) -> tuple[float, float, float]:
+    """Sede/viaje del proximo partido a partir del ultimo estado del equipo.
+
+    - ``site_streak``: racha que seguira si repite sede; 1 si cambia.
+    - ``prev_site_streak``: racha que acaba de terminar al cambiar de sede; 0
+      si repite (y 0 al empezar temporada, con ``last_site_streak`` en 0).
+    - ``travel_miles``: distancia desde el ultimo sitio jugado hasta la sede
+      del partido (arena del equipo local). NaN si el sitio es desconocido,
+      p. ej. al empezar temporada tras el reinicio en ``_state_as_of``.
+    """
+    last_streak = state.get("last_site_streak", 0.0)
+    if pd.isna(last_streak):
+        last_streak = 0.0
+    last_home = state.get("last_site_is_home", False)
+    if pd.isna(last_home):
+        last_home = False
+
+    same_site = bool(last_home) == bool(role_is_home)
+    site_streak = float(last_streak) + 1.0 if same_site else 1.0
+    prev_site_streak = 0.0 if same_site else float(last_streak)
+
+    origin = state.get("last_game_site_venue", np.nan)
+    travel = travel_miles_between(origin, host_team_id)
+    return site_streak, prev_site_streak, travel
+
+
 def build_feature_row(
     home_state: pd.Series,
     away_state: pd.Series,
@@ -469,8 +588,24 @@ def build_feature_row(
     """Construye la fila de features de un enfrentamiento futuro."""
     row: dict[str, float] = {}
     for column in BASE_FEATURES:
+        if column in SITE_TRAVEL_FEATURES:
+            continue  # se calcula abajo desde el ultimo estado del equipo
         row[f"{column}_home"] = home_state[column]
         row[f"{column}_away"] = away_state[column]
+
+    # Sede y viaje: ambos equipos terminan en la sede del partido (arena del
+    # equipo local); el origen es el ultimo sitio donde jugo cada uno.
+    host = int(home_state["team_id"])
+    (
+        row["site_streak_home"],
+        row["prev_site_streak_home"],
+        row["travel_miles_home"],
+    ) = _next_site_and_travel(home_state, True, host)
+    (
+        row["site_streak_away"],
+        row["prev_site_streak_away"],
+        row["travel_miles_away"],
+    ) = _next_site_and_travel(away_state, False, host)
 
     row["elo_home"] = home_state["elo"]
     row["elo_away"] = away_state["elo"]

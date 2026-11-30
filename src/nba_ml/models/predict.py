@@ -97,6 +97,11 @@ def _state_as_of(state: pd.Series, as_of: pd.Timestamp) -> pd.Series:
     if str(state["season"]) != _season_label(as_of):
         updated["elo"] = ELO_BASE + ELO_SEASON_CARRYOVER * (float(state["elo"]) - ELO_BASE)
         updated["season_game_no"] = 1
+        # Sede/viaje: la racha y la cadena de origenes se reinician como al
+        # empezar temporada en add_team_features (el proximo partido queda en
+        # racha 1 y el origen de viaje es desconocido hasta jugar de nuevo).
+        updated["last_site_streak"] = 0.0
+        updated["last_game_site_venue"] = np.nan
     return updated
 
 
@@ -118,6 +123,14 @@ ANALYSIS_FEATURES = (
     "pace_exp_home",
     "pace_exp_away",
     "win_rate_diff",
+    "site_streak_home",
+    "site_streak_away",
+    "prev_site_streak_home",
+    "prev_site_streak_away",
+    "travel_miles_home",
+    "travel_miles_away",
+    "travel_sum",
+    "streak_diff",
 )
 
 

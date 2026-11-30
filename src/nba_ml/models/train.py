@@ -52,8 +52,10 @@ LOG = logging.getLogger(__name__)
 FULL_FEATURES = list(MODEL_FEATURES)
 
 # Conjunto parsimonioso elegido por validacion + walk-forward: mejor MAE medio
-# (14.84 vs 14.90 del completo) con 20 features en lugar de 76. Menos ruido,
-# mas interpretable y mas estable entre temporadas.
+# que el set completo con muchas menos features. Menos ruido, mas interpretable
+# y mas estable entre temporadas. La ablation con las candidatas de sede/viaje
+# (TRAVEL_CANDIDATE_FEATURES) se calcula en train() y queda en
+# results["feature_ablation"].
 SELECTED_FEATURES = [
     "form_total",
     "exp_total",
@@ -78,6 +80,19 @@ SELECTED_FEATURES = [
 ]
 
 FEATURES = SELECTED_FEATURES
+
+# Candidatas nuevas (descanso/viaje): entran a SELECTED_FEATURES solo si la
+# ablation walk-forward las gana (ver feature_ablation en metrics.json).
+TRAVEL_CANDIDATE_FEATURES = [
+    "site_streak_home",
+    "site_streak_away",
+    "prev_site_streak_home",
+    "prev_site_streak_away",
+    "travel_miles_home",
+    "travel_miles_away",
+    "travel_sum",
+    "streak_diff",
+]
 WALK_FORWARD_SEASONS = ("2021-22", "2022-23", "2023-24", "2024-25", "2025-26")
 ARTIFACT_PATH = MODELS_DIR / "model.joblib"
 
@@ -273,8 +288,14 @@ def walk_forward(
     model_name: str,
     params: dict,
     seasons: tuple[str, ...] = WALK_FORWARD_SEASONS,
+    features: list[str] | None = None,
 ) -> tuple[list[dict[str, object]], np.ndarray]:
-    """Entrena con todo el pasado y evalua en cada temporada siguiente."""
+    """Entrena con todo el pasado y evalua en cada temporada siguiente.
+
+    ``features`` permite repetir la evaluacion con un set distinto al de
+    produccion (ablacion); por defecto se usa el set parsimonioso.
+    """
+    feature_list = list(FEATURES) if features is None else list(features)
     rows: list[dict[str, object]] = []
     residuals: list[np.ndarray] = []
     # Calibracion estrictamente temporal: cada temporada se evalua usando
@@ -288,8 +309,8 @@ def walk_forward(
             continue
 
         model = make_model(model_name, params)
-        fit_weighted(model, train[FEATURES], train[TARGET], season_sample_weights(train))
-        predictions = model.predict(test[FEATURES])
+        fit_weighted(model, train[feature_list], train[TARGET], season_sample_weights(train))
+        predictions = model.predict(test[feature_list])
         metrics = regression_metrics(test[TARGET].to_numpy(), predictions)
         naive = test["form_total"].fillna(train[TARGET].mean()).to_numpy()
         baseline = regression_metrics(test[TARGET].to_numpy(), naive)
@@ -516,6 +537,25 @@ def write_report(
         if walk_rows
         else float("nan")
     )
+    ablation = results.get("feature_ablation") or {}
+    selected_mae = ablation.get("selected_mean_mae")
+    extended_mae = ablation.get("extended_mean_mae")
+    if selected_mae is not None and extended_mae is not None:
+        n_selected = len(ablation.get("selected_features") or SELECTED_FEATURES)
+        n_extended = len(ablation.get("extended_features") or [])
+        comparison = "mejora" if extended_mae < selected_mae else "no mejora"
+        ablation_note = (
+            f"Ablation walk-forward (features de descanso/viaje): el set extendido "
+            f"de {n_extended} features {comparison} al parsimonioso de {n_selected} "
+            f"({extended_mae:.2f} vs {selected_mae:.2f} MAE medio). "
+            + (
+                "Candidatas a promocion a SELECTED_FEATURES."
+                if extended_mae < selected_mae
+                else "Se conserva el set parsimonioso por estabilidad e interpretabilidad."
+            )
+        )
+    else:
+        ablation_note = ""
 
     lines = [
         "# Resultados del modelo de totales NBA",
@@ -566,9 +606,7 @@ def write_report(
         "temporada se usan exclusivamente residuos de temporadas anteriores. "
         "Las primeras temporadas sin historial suficiente se muestran como NaN.",
         "",
-        "El set completo de 76 features obtuvo un MAE walk-forward medio de 14.90; "
-        "el conjunto parsimonioso de 20 features usado aqui, 14.84. Se prioriza el "
-        "modelo simple por estabilidad e interpretabilidad.",
+        *([ablation_note] if ablation_note else []),
         "",
         f"Sigma de residuos fuera de muestra: **{results['residual_sigma']:.2f} puntos**.",
         "",
@@ -704,6 +742,19 @@ def train(dataset: pd.DataFrame | None = None) -> dict[str, object]:
     ]
 
     walk_rows, residuals = walk_forward(dataset, best_name, best_params)
+    # Ablacion: mismas ventanas walk-forward con el set ampliado con las
+    # candidatas de sede/viaje. Si en el futuro ya estan promovidas dentro de
+    # FEATURES, los sets coinciden y se reutiliza el mismo resultado.
+    extended_features = list(
+        dict.fromkeys([*SELECTED_FEATURES, *TRAVEL_CANDIDATE_FEATURES])
+    )
+    extended_walk_rows = walk_rows
+    if extended_features != list(FEATURES) and all(
+        feature in dataset.columns for feature in extended_features
+    ):
+        extended_walk_rows, _ = walk_forward(
+            dataset, best_name, best_params, features=extended_features
+        )
     residual_sigma = float(np.std(residuals, ddof=1)) if residuals.size else float("nan")
     if not residuals.size:
         residuals = test_frame[TARGET].to_numpy() - test_predictions
@@ -825,6 +876,21 @@ def train(dataset: pd.DataFrame | None = None) -> dict[str, object]:
         "validation": validation_rows,
         "test": {"metrics": test_metrics, "baselines": baseline_metrics},
         "walk_forward": walk_rows,
+        "feature_ablation": {
+            "selected_features": list(FEATURES),
+            "extended_features": extended_features,
+            "selected_mean_mae": (
+                float(np.mean([row["mae"] for row in walk_rows]))
+                if walk_rows
+                else None
+            ),
+            "extended_mean_mae": (
+                float(np.mean([row["mae"] for row in extended_walk_rows]))
+                if extended_walk_rows
+                else None
+            ),
+            "extended_walk_forward": extended_walk_rows,
+        },
         "residual_sigma": residual_sigma,
         "margin": {
             "target": MARGIN_TARGET,

@@ -61,6 +61,7 @@ def _finals(schedule: pd.DataFrame) -> pd.DataFrame:
         "away_score",
         "total_points",
         "status_text",
+        "is_neutral",
     ]
     if schedule.empty:
         return pd.DataFrame(columns=columns)
@@ -101,13 +102,60 @@ def _schedule_dates(schedule: pd.DataFrame) -> dict[str, list[pd.Timestamp]]:
     return dates
 
 
+def _schedule_site(
+    schedule: pd.DataFrame, state: pd.DataFrame
+) -> dict[str, tuple[float, bool, float]]:
+    """Racha de sede y sede del ultimo partido no neutral de cada equipo.
+
+    El calendario es de una sola temporada, asi que la racha empieza en cero
+    al inicio de temporada (igual que en ``add_team_features``); los partidos
+    neutrales no cuentan para sede ni viaje, pero si para fechas y descanso.
+    """
+    finals = _finals(schedule)
+    if finals.empty or state.empty:
+        return {}
+    if "is_neutral" in finals.columns:
+        neutral = pd.to_numeric(finals["is_neutral"], errors="coerce").fillna(0).eq(1)
+        counted = finals[~neutral]
+    else:
+        counted = finals
+    id_by_abbr = {
+        str(abbr): int(team_id)
+        for abbr, team_id in zip(state["team_abbreviation"], state["team_id"])
+    }
+    result: dict[str, tuple[float, bool, float]] = {}
+    for abbr in id_by_abbr:
+        team_games = counted[
+            (counted["home"].astype(str) == abbr)
+            | (counted["away"].astype(str) == abbr)
+        ].sort_values(["game_date", "game_id"])
+        if team_games.empty:
+            continue
+        flags = [str(row.home) == abbr for row in team_games.itertuples(index=False)]
+        last_is_home = flags[-1]
+        streak = 0
+        for flag in reversed(flags):
+            if flag != last_is_home:
+                break
+            streak += 1
+        last = team_games.iloc[-1]
+        if last_is_home:
+            venue = float(id_by_abbr[abbr])
+        else:
+            venue = float(id_by_abbr.get(str(last["home"]), np.nan))
+        result[abbr] = (float(streak), bool(last_is_home), venue)
+    return result
+
+
 def _apply_schedule_dates(
     state: pd.DataFrame, schedule: pd.DataFrame, today: pd.Timestamp
 ) -> pd.DataFrame:
-    """Garantiza que el descanso use el calendario actual aunque falle ESPN."""
+    """Garantiza que descanso y sede usen el calendario actual aunque falle ESPN."""
     dates_by_team = _schedule_dates(schedule)
+    site_by_team = _schedule_site(schedule, state)
     for index in state.index:
-        dates = dates_by_team.get(str(state.at[index, "team_abbreviation"]))
+        abbreviation = str(state.at[index, "team_abbreviation"])
+        dates = dates_by_team.get(abbreviation)
         if not dates:
             continue
         dates = sorted(set(dates))
@@ -128,6 +176,20 @@ def _apply_schedule_dates(
         state.at[index, "games_last_14d"] = int(
             sum(today - pd.Timedelta(days=14) <= date < today for date in dates)
         )
+
+        # Sede/viaje del proximo partido desde el calendario. Si la temporada
+        # solo tiene partidos neutrales, el proximo no neutral empieza racha
+        # en 1 con origen de viaje desconocido (como temporada nueva).
+        site = site_by_team.get(abbreviation)
+        if site is not None:
+            streak, is_home, venue = site
+            state.at[index, "last_site_streak"] = streak
+            state.at[index, "last_site_is_home"] = is_home
+            state.at[index, "last_game_site_venue"] = venue
+        else:
+            state.at[index, "last_site_streak"] = 0.0
+            state.at[index, "last_site_is_home"] = False
+            state.at[index, "last_game_site_venue"] = np.nan
     return state
 
 

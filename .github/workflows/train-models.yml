@@ -72,7 +72,9 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add artifacts/model.joblib reports/metrics.json reports/metrics.md
+          # reports/*.json esta en .gitignore (se regenera con nba-ml train);
+          # -f obliga a versionar la metrica publicada por el workflow.
+          git add -f artifacts/model.joblib reports/metrics.json reports/metrics.md
           if git diff --cached --quiet; then
             echo "No hubo cambios en los artefactos."
           else
