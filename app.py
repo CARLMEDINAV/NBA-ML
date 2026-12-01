@@ -5670,6 +5670,8 @@ def results(
     team: str | None = None,
     today: str | None = None,
     live: bool = False,
+    date_from: str | None = Query(None, pattern=r"^\\d{4}-\\d{2}-\\d{2}$"),
+    date_to: str | None = Query(None, pattern=r"^\\d{4}-\\d{2}-\\d{2}$"),
     evaluation_window: int = Query(200, ge=0, le=200),
 ) -> JSONResponse:
     artifact = _artifact()
@@ -5761,6 +5763,15 @@ def results(
             frame = frame[
                 frame["home_team"].isin(selected) | frame["away_team"].isin(selected)
             ]
+
+    if date_from:
+        start_date = pd.Timestamp(date_from)
+        frame = frame[pd.to_datetime(frame["game_date"]).dt.date >= start_date.date()]
+    if date_to:
+        end_date = pd.Timestamp(date_to)
+        frame = frame[pd.to_datetime(frame["game_date"]).dt.date <= end_date.date()]
+    if date_from and date_to and pd.Timestamp(date_from) > pd.Timestamp(date_to):
+        raise HTTPException(status_code=422, detail="La fecha inicial no puede ser posterior a la fecha final.")
 
     summary = summarize_results(frame)
     ordered = frame.sort_values("game_date", ascending=False)
