@@ -3489,7 +3489,12 @@ def _bb_odds_product(selections: list[dict[str, Any]]) -> float | None:
 
 @app.get("/api/health")
 def health() -> JSONResponse:
-    return _ok({"status": "ok", "service": "nba-ml", "version": app.version})
+    return _ok({
+        "status": "ok",
+        "service": "nba-ml",
+        "version": app.version,
+        "supabase_persistence": "enabled" if SUPABASE_SECRET else "disabled_missing_server_secret",
+    })
 
 
 
