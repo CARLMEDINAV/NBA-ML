@@ -38,10 +38,6 @@ Player-prop snapshots are stored, but automatic player-prop settlement is not ye
 
 After adding the Vercel variables, redeploy the project. The schema is intentionally independent from the Ridge model and existing CSV artifacts.
 
-## 3. Deployment
-
-After applying the SQL and adding the Vercel variables, redeploy the project. The schema is intentionally independent from the Ridge model and existing CSV artifacts.
-
 ## Data integrity
 
 A prediction row represents a forecast captured at its actual generation time. Do not backfill current predictions from final scores and label them as pre-game forecasts. Historical backtests should retain their source and model version in `metadata`.
