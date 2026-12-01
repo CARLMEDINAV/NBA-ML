@@ -3655,9 +3655,6 @@ def meta(today: str | None = None) -> JSONResponse:
     artifact = _artifact()
     state = _state()
     day = _today(today)
-    persisted_count = _persist_upcoming_predictions(
-        rows, _season_for(start), str(artifact.get("model_name") or artifact.get("model_version") or "ridge-current"), line
-    )
     last_state = pd.to_datetime(state["last_game_date"]).max().normalize()
     return _ok(
         {
@@ -4318,6 +4315,10 @@ def upcoming(
         }
         rows.append(row)
 
+    persisted_count = _persist_upcoming_predictions(
+        rows, _season_for(start),
+        str(artifact.get("model_name") or artifact.get("model_version") or "ridge-current"), line
+    )
     last_state = pd.to_datetime(state["last_game_date"]).max().normalize()
     stale_days = max(0, (start - last_state).days)
     warning = None
