@@ -5670,7 +5670,7 @@ def results(
     team: str | None = None,
     today: str | None = None,
     live: bool = False,
-    date_from: str | None = Query(None, pattern=r"^\\d{4}-\\d{2}-\\d{2}$"),
+    date_from: str | None = Query(None, pattern=r"^\d{4}-\d{2}-\d{2}$"),
     date_to: str | None = Query(None, pattern=r"^\\d{4}-\\d{2}-\\d{2}$"),
     evaluation_window: int = Query(200, ge=0, le=200),
 ) -> JSONResponse:
