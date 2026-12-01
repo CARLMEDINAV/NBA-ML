@@ -301,7 +301,7 @@ game_id,game_date,game_time_et,status,status_text,home,away,arena,is_neutral,hom
 0022600315,2026-11-30,19:30,3,Final,HOU,LAL,Toyota Center (Houston),False,110,105,215.0
 0022600316,2026-11-30,20:00,3,Final,DAL,BOS,American Airlines Center,False,101,125,226.0
 0022600317,2026-11-30,20:00,3,Final,MIL,SAS,Fiserv Forum,False,132,125,257.0
-0022600318,2026-11-30,22:00,2,7:38 - 4th,SAC,NOP,Golden 1 Center,False,88,92,
+0022600318,2026-11-30,22:00,3,Final,SAC,NOP,Golden 1 Center,False,105,113,218.0
 0022600319,2026-12-01,19:00,1,12/1 - 7:00 PM EST,CLE,IND,Rocket Arena,False,0,0,
 0022600320,2026-12-01,19:00,1,12/1 - 7:00 PM EST,PHI,MEM,Xfinity Mobile Arena,False,0,0,
 0022600321,2026-12-01,19:30,1,12/1 - 7:30 PM EST,MIA,ATL,Kaseya Center,False,0,0,
