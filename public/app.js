@@ -868,6 +868,8 @@ async function loadResults(silent = false) {
       line: state.line,
       live: state.results.season === state.meta?.current_season ? 1 : 0,
       evaluation_window: state.results.window,
+      date_from: $("#resultsDateFrom")?.value || undefined,
+      date_to: $("#resultsDateTo")?.value || undefined,
     });
     state.loaded.results = true;
     const summary = data.summary || {};
@@ -2646,6 +2648,8 @@ function bindEvents() {
     state.results.team = event.target.value;
     loadResults();
   });
+  bind("#resultsDateFrom", "change", loadResults);
+  bind("#resultsDateTo", "change", loadResults);
   bind("#resultsLimit", "change", (event) => {
     state.results.limit = Number(event.target.value);
     loadResults();
