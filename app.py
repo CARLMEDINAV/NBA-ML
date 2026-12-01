@@ -441,7 +441,7 @@ def _supabase_request(method: str, table: str, *, params: dict[str, str] | None 
     try:
         response = httpx.request(
             method, f"{SUPABASE_URL}/rest/v1/{table}", headers=headers,
-            params=query, json=payload, timeout=SUPABASE_TIMEOUT,
+            params=query, json=_clean(payload) if payload is not None else None, timeout=SUPABASE_TIMEOUT,
         )
         response.raise_for_status()
         if not response.content:
@@ -472,10 +472,10 @@ def _persist_upcoming_predictions(rows: list[dict[str, Any]], season: str,
                 "model_version": f"eq.{model_version}", "market": "eq.total",
                 "generated_at": f"gte.{start}"},
     ) or []
-    seen = {(str(x.get("game_id")), str(x.get("line"))) for x in existing}
+    seen = {(str(x.get("game_id")), float(x.get("line"))) for x in existing if x.get("line") is not None}
     snapshots = []
     for row in rows:
-        key = (str(row["game_id"]), str(line))
+        key = (str(row["game_id"]), float(line))
         if key in seen:
             continue
         snapshots.append({
@@ -5035,7 +5035,7 @@ def player_props(
             }
         )
 
-    _persist_player_predictions(
+    saved_player_predictions = _persist_player_predictions(
         payload_games, _season_for(start), str(artifact.get("model_name") or artifact.get("model_version") or "ridge-player-current")
     )
     last_state = pd.to_datetime(player_state["last_game_date"]).max().normalize()
@@ -5055,6 +5055,7 @@ def player_props(
             "end": end.strftime("%Y-%m-%d"),
             "count": len(payload_games),
             "player_count": player_count,
+            "supabase_saved_player_predictions": saved_player_predictions,
             "limit": limit,
             "player_state_date": last_state.strftime("%Y-%m-%d"),
             "team_state_date": team_state_date.strftime("%Y-%m-%d"),
@@ -5977,7 +5978,7 @@ def results(
     if date_from and date_to and pd.Timestamp(date_from) > pd.Timestamp(date_to):
         raise HTTPException(status_code=422, detail="La fecha inicial no puede ser posterior a la fecha final.")
 
-    _settle_persisted_predictions(frame)
+    settled_predictions = _settle_persisted_predictions(frame)
     summary = summarize_results(frame)
     ordered = frame.sort_values("game_date", ascending=False)
     evaluation_frame = ordered if evaluation_window == 0 else ordered.head(evaluation_window)
@@ -6129,6 +6130,7 @@ def results(
             "evaluation": evaluation,
             "games": games,
             "live_updated": live_updated,
+            "supabase_settled_predictions": settled_predictions,
             "caveat": (
                 "La línea es la referencia introducida por el usuario. nba_api no "
                 "proporciona líneas históricas de casas de apuestas, asi que esto "
