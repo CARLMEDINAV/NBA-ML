@@ -412,6 +412,187 @@ def _player_bio() -> dict[int, dict[str, Any]]:
 # ---------------------------------------------------------------------------
 
 
+
+# ---------------------------------------------------------------------------
+# Supabase persistence (server-side only; optional until Vercel secrets exist)
+# ---------------------------------------------------------------------------
+
+SUPABASE_URL = os.getenv("SUPABASE_URL", "https://pdzzhrvftjmucrgeojrq.supabase.co").rstrip("/")
+SUPABASE_SECRET = os.getenv("SUPABASE_SECRET_KEY") or os.getenv("SUPABASE_SERVICE_ROLE_KEY")
+SUPABASE_TIMEOUT = 4.0
+
+
+def _supabase_request(method: str, table: str, *, params: dict[str, str] | None = None,
+                      payload: Any = None, on_conflict: str | None = None) -> list[dict[str, Any]] | None:
+    """Data API helper. Never sends the privileged key to the browser."""
+    if not SUPABASE_SECRET:
+        return None
+    headers = {
+        "apikey": SUPABASE_SECRET,
+        "Authorization": f"Bearer {SUPABASE_SECRET}",
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+    }
+    if payload is not None:
+        headers["Prefer"] = "resolution=merge-duplicates,return=representation" if on_conflict else "return=representation"
+    query = dict(params or {})
+    if on_conflict:
+        query["on_conflict"] = on_conflict
+    try:
+        response = httpx.request(
+            method, f"{SUPABASE_URL}/rest/v1/{table}", headers=headers,
+            params=query, json=payload, timeout=SUPABASE_TIMEOUT,
+        )
+        response.raise_for_status()
+        if not response.content:
+            return []
+        data = response.json()
+        return data if isinstance(data, list) else []
+    except Exception as error:
+        print(f"Supabase {method} {table} failed: {error}")
+        return None
+
+
+def _persist_upcoming_predictions(rows: list[dict[str, Any]], season: str,
+                                  model_version: str, line: float) -> int:
+    if not rows or not SUPABASE_SECRET:
+        return 0
+    games = [{
+        "game_id": str(row["game_id"]), "season": season, "game_date": row["date"],
+        "home_team": row["home"], "away_team": row["away"],
+        "status": "scheduled", "source": "NBA TOTALS",
+    } for row in rows]
+    _supabase_request("POST", "games", payload=games, on_conflict="game_id")
+    game_ids = list(dict.fromkeys(item["game_id"] for item in games))
+    start = pd.Timestamp.now(tz="UTC").normalize().isoformat()
+    existing = _supabase_request(
+        "GET", "predictions",
+        params={"select": "game_id,model_version,market,line",
+                "game_id": f"in.({','.join(game_ids)})",
+                "model_version": f"eq.{model_version}", "market": "eq.total",
+                "generated_at": f"gte.{start}"},
+    ) or []
+    seen = {(str(x.get("game_id")), str(x.get("line"))) for x in existing}
+    snapshots = []
+    for row in rows:
+        key = (str(row["game_id"]), str(line))
+        if key in seen:
+            continue
+        snapshots.append({
+            "game_id": str(row["game_id"]), "model_version": model_version,
+            "predicted_total": row.get("predicted_total"), "line": line,
+            "probability_over": row.get("probability_over"),
+            "predicted_margin": row.get("predicted_margin"),
+            "possible_winner": row.get("possible_winner"),
+            "model_handicap": row.get("model_handicap"), "market": "total",
+            "metadata": {
+                "source": "pregame_upcoming", "date": row.get("date"),
+                "injury_adjusted": bool((row.get("availability") or {}).get("model_adjusted")),
+                "market_total": row.get("market_total"),
+                "market_provider": row.get("market_provider"),
+            },
+        })
+        seen.add(key)
+    result = _supabase_request("POST", "predictions", payload=snapshots) if snapshots else []
+    return len(result or []) if result is not None else 0
+
+
+def _persist_player_predictions(games: list[dict[str, Any]], season: str,
+                                model_version: str) -> int:
+    if not games or not SUPABASE_SECRET:
+        return 0
+    game_rows = [{
+        "game_id": str(game["game_id"]), "season": season, "game_date": game["date"],
+        "home_team": game["home"], "away_team": game["away"],
+        "status": "scheduled", "source": "NBA TOTALS",
+    } for game in games]
+    _supabase_request("POST", "games", payload=game_rows, on_conflict="game_id")
+    game_ids = list(dict.fromkeys(item["game_id"] for item in game_rows))
+    start = pd.Timestamp.now(tz="UTC").normalize().isoformat()
+    existing = _supabase_request(
+        "GET", "player_predictions",
+        params={"select": "game_id,player_id,market",
+                "game_id": f"in.({','.join(game_ids)})", "generated_at": f"gte.{start}"},
+    ) or []
+    seen = {(str(x.get("game_id")), str(x.get("player_id")), str(x.get("market"))) for x in existing}
+    snapshots = []
+    stat_map = {"PTS": "projected_pts", "REB": "projected_reb",
+                "AST": "projected_ast", "3PM": "projected_3pm", "PRA": "projected_pra"}
+    for game in games:
+        for player in game.get("players", []):
+            for market, field in stat_map.items():
+                value = player.get(field)
+                if value is None and market == "3PM":
+                    value = player.get("projected_fg3m")
+                if value is None:
+                    continue
+                player_id = player.get("player_id")
+                key = (str(game["game_id"]), str(player_id), market)
+                if key in seen:
+                    continue
+                snapshots.append({
+                    "game_id": str(game["game_id"]), "player_id": player_id,
+                    "player_name": str(player.get("player_name") or player.get("name") or "Unknown"),
+                    "team": player.get("team"), "market": market,
+                    "predicted_value": value, "line": None, "probability_over": None,
+                    "metadata": {
+                        "model_version": model_version,
+                        "grade": player.get("grade"),
+                        "confidence": player.get("confidence"),
+                        "absence_adjustments": player.get("absence_adjustments", []),
+                    },
+                })
+                seen.add(key)
+    result = _supabase_request("POST", "player_predictions", payload=snapshots) if snapshots else []
+    return len(result or []) if result is not None else 0
+
+
+def _settle_persisted_predictions(frame: pd.DataFrame) -> int:
+    """Settle only forecasts that were actually persisted before the final score."""
+    if frame.empty or not SUPABASE_SECRET or "game_id" not in frame.columns:
+        return 0
+    game_ids = [str(x) for x in frame["game_id"].dropna().unique()]
+    if not game_ids:
+        return 0
+    forecasts = _supabase_request(
+        "GET", "predictions",
+        params={"select": "id,game_id,predicted_total,line,probability_over",
+                "game_id": f"in.({','.join(game_ids)})", "market": "eq.total"},
+    ) or []
+    if not forecasts:
+        return 0
+    actuals = {str(row.game_id): row for row in frame.itertuples(index=False)}
+    settlements = []
+    for prediction in forecasts:
+        actual = actuals.get(str(prediction["game_id"]))
+        if actual is None or pd.isna(getattr(actual, "total_points", np.nan)):
+            continue
+        total = float(actual.total_points)
+        line_value = prediction.get("line")
+        predicted = prediction.get("predicted_total")
+        if line_value is None:
+            continue
+        line_number = float(line_value)
+        side = "OVER" if total > line_number else "UNDER" if total < line_number else "PUSH"
+        probability = prediction.get("probability_over")
+        hit = None if side == "PUSH" or probability is None else (
+            (float(probability) >= 0.5 and side == "OVER") or
+            (float(probability) < 0.5 and side == "UNDER")
+        )
+        settlements.append({
+            "prediction_id": prediction["id"], "actual_total": total,
+            "actual_margin": getattr(actual, "actual_margin", None),
+            "actual_result": side,
+            "total_error": (float(predicted) - total) if predicted is not None else None,
+            "hit": hit,
+        })
+    result = _supabase_request(
+        "POST", "prediction_results", payload=settlements,
+        on_conflict="prediction_id",
+    ) if settlements else []
+    return len(result or []) if result is not None else 0
+
+
 def _clean(value: Any) -> Any:
     """Convierte tipos de pandas/numpy a JSON estricto (sin NaN)."""
     if isinstance(value, dict):
@@ -3449,6 +3630,9 @@ def meta(today: str | None = None) -> JSONResponse:
     artifact = _artifact()
     state = _state()
     day = _today(today)
+    persisted_count = _persist_upcoming_predictions(
+        rows, _season_for(start), str(artifact.get("model_name") or artifact.get("model_version") or "ridge-current"), line
+    )
     last_state = pd.to_datetime(state["last_game_date"]).max().normalize()
     return _ok(
         {
@@ -4835,6 +5019,9 @@ def player_props(
             }
         )
 
+    _persist_player_predictions(
+        payload_games, _season_for(start), str(artifact.get("model_name") or artifact.get("model_version") or "ridge-player-current")
+    )
     last_state = pd.to_datetime(player_state["last_game_date"]).max().normalize()
     team_state_date = pd.to_datetime(state["last_game_date"]).max().normalize()
     stale_days = max(0, (start - last_state).days)
@@ -5671,7 +5858,7 @@ def results(
     today: str | None = None,
     live: bool = False,
     date_from: str | None = Query(None, pattern=r"^\d{4}-\d{2}-\d{2}$"),
-    date_to: str | None = Query(None, pattern=r"^\\d{4}-\\d{2}-\\d{2}$"),
+    date_to: str | None = Query(None, pattern=r"^\d{4}-\d{2}-\d{2}$"),
     evaluation_window: int = Query(200, ge=0, le=200),
 ) -> JSONResponse:
     artifact = _artifact()
@@ -5773,6 +5960,7 @@ def results(
     if date_from and date_to and pd.Timestamp(date_from) > pd.Timestamp(date_to):
         raise HTTPException(status_code=422, detail="La fecha inicial no puede ser posterior a la fecha final.")
 
+    _settle_persisted_predictions(frame)
     summary = summarize_results(frame)
     ordered = frame.sort_values("game_date", ascending=False)
     evaluation_frame = ordered if evaluation_window == 0 else ordered.head(evaluation_window)
