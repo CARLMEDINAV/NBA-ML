@@ -562,6 +562,17 @@ def _settle_persisted_predictions(frame: pd.DataFrame) -> int:
     if not forecasts:
         return 0
     actuals = {str(row.game_id): row for row in frame.itertuples(index=False)}
+    for game_id, actual in actuals.items():
+        _supabase_request(
+            "PATCH", "games",
+            params={"game_id": f"eq.{game_id}"},
+            payload={
+                "status": "final",
+                "home_score": int(actual.home_score) if hasattr(actual, "home_score") and pd.notna(actual.home_score) else None,
+                "away_score": int(actual.away_score) if hasattr(actual, "away_score") and pd.notna(actual.away_score) else None,
+                "source": "NBA TOTALS / results",
+            },
+        )
     settlements = []
     for prediction in forecasts:
         actual = actuals.get(str(prediction["game_id"]))
@@ -5898,6 +5909,7 @@ def results(
             handicap_info = _handicap_fields(result, home_name, away_name, None)
             rows.append(
                 {
+                    "game_id": str(game.game_id),
                     "game_date": pd.Timestamp(game.game_date),
                     "home_team": game.home,
                     "away_team": game.away,
