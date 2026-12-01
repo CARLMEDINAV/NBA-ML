@@ -586,10 +586,11 @@ def _settle_persisted_predictions(frame: pd.DataFrame) -> int:
         line_number = float(line_value)
         side = "OVER" if total > line_number else "UNDER" if total < line_number else "PUSH"
         probability = prediction.get("probability_over")
-        hit = None if side == "PUSH" or probability is None else (
-            (float(probability) >= 0.5 and side == "OVER") or
-            (float(probability) < 0.5 and side == "UNDER")
+        probability_value = float(probability) if probability is not None else None
+        lean = "OVER" if probability_value is not None and probability_value >= 0.55 else (
+            "UNDER" if probability_value is not None and probability_value <= 0.45 else None
         )
+        hit = None if side == "PUSH" or lean is None else side == lean
         settlements.append({
             "prediction_id": prediction["id"], "actual_total": total,
             "actual_margin": getattr(actual, "actual_margin", None),
@@ -4328,6 +4329,7 @@ def upcoming(
             "skipped": skipped,
             "warning": warning,
             "live_updated": live_updated,
+            "supabase_saved_predictions": persisted_count,
             "injuries_source": "ESPN" if injuries else None,
             "injuries_warning": injury_meta.get("warning") if injuries else None,
             "availability_model": AVAILABILITY_MODEL if injuries else None,
