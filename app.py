@@ -462,7 +462,9 @@ def _persist_upcoming_predictions(rows: list[dict[str, Any]], season: str,
         "home_team": row["home"], "away_team": row["away"],
         "status": "scheduled", "source": "NBA TOTALS",
     } for row in rows]
-    _supabase_request("POST", "games", payload=games, on_conflict="game_id")
+    games_saved = _supabase_request("POST", "games", payload=games, on_conflict="game_id")
+    if games_saved is None:
+        return 0
     game_ids = list(dict.fromkeys(item["game_id"] for item in games))
     start = pd.Timestamp.now(tz="UTC").normalize().isoformat()
     existing = _supabase_request(
@@ -471,7 +473,9 @@ def _persist_upcoming_predictions(rows: list[dict[str, Any]], season: str,
                 "game_id": f"in.({','.join(game_ids)})",
                 "model_version": f"eq.{model_version}", "market": "eq.total",
                 "generated_at": f"gte.{start}"},
-    ) or []
+    )
+    if existing is None:
+        return 0
     seen = {(str(x.get("game_id")), float(x.get("line"))) for x in existing if x.get("line") is not None}
     snapshots = []
     for row in rows:
@@ -506,14 +510,18 @@ def _persist_player_predictions(games: list[dict[str, Any]], season: str,
         "home_team": game["home"], "away_team": game["away"],
         "status": "scheduled", "source": "NBA TOTALS",
     } for game in games]
-    _supabase_request("POST", "games", payload=game_rows, on_conflict="game_id")
+    games_saved = _supabase_request("POST", "games", payload=game_rows, on_conflict="game_id")
+    if games_saved is None:
+        return 0
     game_ids = list(dict.fromkeys(item["game_id"] for item in game_rows))
     start = pd.Timestamp.now(tz="UTC").normalize().isoformat()
     existing = _supabase_request(
         "GET", "player_predictions",
         params={"select": "game_id,player_id,market",
                 "game_id": f"in.({','.join(game_ids)})", "generated_at": f"gte.{start}"},
-    ) or []
+    )
+    if existing is None:
+        return 0
     seen = {(str(x.get("game_id")), str(x.get("player_id")), str(x.get("market"))) for x in existing}
     snapshots = []
     stat_map = {"PTS": "projected_pts", "REB": "projected_reb",
