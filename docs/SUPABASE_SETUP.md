@@ -2,8 +2,11 @@
 
 ## 1. Create the schema
 
-Open Supabase → SQL Editor, paste and run:
-`supabase/migrations/001_initial_schema.sql`.
+The project schema is already present. For a fresh environment, apply these migrations in order:
+1. `supabase/migrations/001_initial_schema.sql`
+2. `supabase/migrations/002_service_role_write_grants.sql`
+
+Migration 002 grants only SELECT/INSERT/UPDATE to the trusted `service_role`; public `anon` and `authenticated` remain read-only. Both migrations are tracked in this repository.
 
 Tables:
 - `games`: NBA fixtures and final scores.
