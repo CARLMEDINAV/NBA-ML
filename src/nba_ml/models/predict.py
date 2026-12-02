@@ -169,8 +169,24 @@ def predict_game(
     lower, upper = np.quantile(residuals, [0.10, 0.90])
 
     probability_over = None
+    market_edge_points = None
+    market_side = None
+    signal_probability = None
+    signal_strength = None
     if line is not None:
         probability_over = float(np.mean(residuals > (float(line) - predicted)))
+        market_edge_points = float(predicted - float(line))
+        market_side = "OVER" if probability_over >= 0.5 else "UNDER"
+        signal_probability = max(probability_over, 1.0 - probability_over)
+        # Strength is a descriptive threshold, not a guarantee or betting advice.
+        if signal_probability < 0.55:
+            signal_strength = "weak"
+        elif signal_probability < 0.60:
+            signal_strength = "moderate"
+        elif signal_probability < 0.67:
+            signal_strength = "strong"
+        else:
+            signal_strength = "very_strong"
 
     predicted_margin = None
     home_win_probability = None
@@ -214,6 +230,10 @@ def predict_game(
         "interval_80": (predicted + float(lower), predicted + float(upper)),
         "line": float(line) if line is not None else None,
         "probability_over": probability_over,
+        "market_edge_points": market_edge_points,
+        "market_side": market_side,
+        "signal_probability": signal_probability,
+        "signal_strength": signal_strength,
         "predicted_margin": predicted_margin,
         "model_home_spread": model_home_spread,
         "projected_home_score": projected_home,
@@ -251,6 +271,13 @@ def format_prediction(result: dict[str, object]) -> str:
         lines.append(
             f"Linea {result['line']:.1f}: P(over) = {probability:.1%} -> {side}"
         )
+        edge = result.get("market_edge_points")
+        strength = result.get("signal_strength")
+        if edge is not None:
+            lines.append(
+                f"Diferencia modelo-linea: {float(edge):+.1f} pts"
+                + (f" | Señal: {strength}" if strength else "")
+            )
     if result.get("predicted_margin") is not None:
         margin = float(result["predicted_margin"])
         favorite = result["home"] if margin >= 0 else result["away"]
