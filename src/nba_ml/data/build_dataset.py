@@ -27,6 +27,7 @@ from ..config import (
     META_COLUMNS,
     PROCESSED_DIR,
     SHORT_WINDOW,
+    SEASONS,
     TARGET,
     ensure_directories,
 )
@@ -113,6 +114,30 @@ def normalize_raw(raw: pd.DataFrame) -> pd.DataFrame:
             f"{unknown[['game_id', 'matchup']].head().to_dict('records')}"
         )
     return frame
+
+
+def filter_season_window(frame: pd.DataFrame) -> pd.DataFrame:
+    """Limita el dataset a las cinco temporadas configuradas.
+
+    Evita que un CSV procesado antiguo vuelva a incorporar temporadas 2015-16
+    a 2021-22 después de cambiar SEASONS en config.py.
+    """
+    if "season" not in frame.columns:
+        raise ValueError("El dataset no contiene la columna season")
+    seasons = frame["season"].astype(str)
+    filtered = frame.loc[seasons.isin(SEASONS)].copy()
+    excluded = sorted(set(seasons) - set(SEASONS))
+    if excluded:
+        LOG.warning(
+            "Se excluyen temporadas fuera de la ventana configurada: %s",
+            ", ".join(excluded),
+        )
+    if filtered.empty:
+        raise ValueError(
+            "No hay partidos dentro de la ventana configurada: "
+            + ", ".join(SEASONS)
+        )
+    return filtered
 
 
 def _valid_home_games(frame: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
@@ -513,6 +538,11 @@ def build_dataset(raw: pd.DataFrame | None = None) -> pd.DataFrame:
             ", ".join(neutral),
         )
 
+    # No confiar en el CSV consolidado: puede conservar temporadas antiguas.
+    # Aplicar la ventana aquí garantiza que dataset, features y estado usen
+    # exclusivamente las últimas cinco temporadas configuradas.
+    raw = filter_season_window(normalize_raw(raw))
+    _, neutral = _valid_home_games(raw)
     games = pair_games(raw)
     team_games = build_team_games(raw)
     dataset = build_game_features(games, team_games)
@@ -544,6 +574,8 @@ def load_dataset() -> pd.DataFrame:
         raise FileNotFoundError(f"No existe {path}. Ejecuta primero: nba-ml build")
 
     dataset = pd.read_csv(path, dtype={"game_id": str})
+    # Los CSV procesados pueden ser anteriores al cambio de ventana de SEASONS.
+    dataset = filter_season_window(dataset)
     dataset["game_date"] = pd.to_datetime(dataset["game_date"])
 
     unexpected = set(META_COLUMNS) & set(MODEL_FEATURES)
