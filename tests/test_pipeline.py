@@ -6,13 +6,14 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from nba_ml.config import META_COLUMNS
+from nba_ml.config import META_COLUMNS, SEASONS
 from nba_ml.data.build_dataset import (
     BASE_FEATURES,
     LEAGUE_WINDOWS,
     MODEL_FEATURES,
     add_team_features,
     add_league_context,
+    filter_season_window,
     build_feature_row,
     build_team_games,
     build_team_state,
@@ -128,6 +129,19 @@ def make_raw(
         )
 
     return pd.DataFrame(rows)
+
+
+def test_filter_season_window_excludes_stale_history():
+    current = make_raw(n_games=3)
+    old = current.copy()
+    old["season"] = "2021-22"
+    old["game_id"] = old["game_id"].str.replace("002250", "002210", regex=False)
+
+    filtered = filter_season_window(pd.concat([old, current], ignore_index=True))
+
+    assert set(filtered["season"].astype(str)) == {"2025-26"}
+    assert set(filtered["season"].astype(str)).issubset(set(SEASONS))
+    assert len(filtered) == len(current)
 
 
 def test_pair_games_builds_one_row_per_game():
