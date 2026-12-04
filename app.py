@@ -237,6 +237,10 @@ app = FastAPI(
         "(PTS, REB, AST y PRA)."
     ),
     version="0.6.1",
+    # Vercel's Python runtime currently exposes an OpenTelemetry logger
+    # signature incompatible with FastAPI's native request-log telemetry.
+    # Keep normal application/runtime logs, but disable this FastAPI bridge.
+    telemetry={"logs": False},
 )
 app.add_middleware(
     CORSMiddleware,
