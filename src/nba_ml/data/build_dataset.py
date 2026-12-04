@@ -530,19 +530,17 @@ def build_dataset(raw: pd.DataFrame | None = None) -> pd.DataFrame:
     if raw is None:
         raw = load_raw()
 
-    _, neutral = _valid_home_games(normalize_raw(raw))
+    # No confiar en el CSV consolidado: puede conservar temporadas antiguas.
+    # Aplicar la ventana aquí garantiza que dataset, features y estado usen
+    # exclusivamente las últimas cinco temporadas configuradas.
+    raw = filter_season_window(normalize_raw(raw))
+    _, neutral = _valid_home_games(raw)
     if neutral:
         LOG.warning(
             "Excluidos %s partidos de sede neutral sin local/visitante: %s",
             len(neutral),
             ", ".join(neutral),
         )
-
-    # No confiar en el CSV consolidado: puede conservar temporadas antiguas.
-    # Aplicar la ventana aquí garantiza que dataset, features y estado usen
-    # exclusivamente las últimas cinco temporadas configuradas.
-    raw = filter_season_window(normalize_raw(raw))
-    _, neutral = _valid_home_games(raw)
     games = pair_games(raw)
     team_games = build_team_games(raw)
     dataset = build_game_features(games, team_games)
