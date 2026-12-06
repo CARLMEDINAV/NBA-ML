@@ -334,10 +334,10 @@ espn_401909452,2026-12-05,19:30,3,Final,DET,BOS,Little Caesars Arena,False,103,1
 espn_401909453,2026-12-05,22:00,3,Final,POR,MEM,Moda Center,False,88,102,190.0
 0022601203,2026-12-05,,1,TBD,NONE,NONE,,False,0,0,
 0022601204,2026-12-05,,1,TBD,NONE,NONE,,False,0,0,
-espn_401937096,2026-12-06,15:30,1,12/6 - 3:30 PM EST,HOU,PHX,Toyota Center (Houston),False,0,0,
-espn_401937097,2026-12-06,17:00,1,12/6 - 5:00 PM EST,UTA,MIL,Delta Center,False,0,0,
-espn_401937098,2026-12-06,18:00,1,12/6 - 6:00 PM EST,CLE,ORL,Rocket Arena,False,0,0,
-espn_401937099,2026-12-06,18:00,1,12/6 - 6:00 PM EST,NYK,WAS,Madison Square Garden,False,0,0,
+espn_401937096,2026-12-06,15:30,3,Final,HOU,PHX,Toyota Center (Houston),False,121,110,231.0
+espn_401937097,2026-12-06,17:00,2,Halftime,UTA,MIL,Delta Center,False,62,59,
+espn_401937098,2026-12-06,18:00,2,7:11 - 1st,CLE,ORL,Rocket Arena,False,13,8,
+espn_401937099,2026-12-06,18:00,2,9:11 - 1st,NYK,WAS,Madison Square Garden,False,7,6,
 espn_401937100,2026-12-06,19:00,1,12/6 - 7:00 PM EST,MIN,LAC,Target Center,False,0,0,
 espn_401937101,2026-12-06,19:00,1,12/6 - 7:00 PM EST,OKC,LAL,Paycom Center,False,0,0,
 espn_401937102,2026-12-06,21:00,1,12/6 - 9:00 PM EST,DEN,SAC,Ball Arena,False,0,0,
