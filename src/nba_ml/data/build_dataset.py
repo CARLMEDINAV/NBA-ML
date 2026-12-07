@@ -71,6 +71,10 @@ DERIVED_FEATURES: tuple[str, ...] = (
     "elo_diff",
     "rest_diff",
     "b2b_sum",
+    "games_last_7d_diff",
+    "games_last_7d_sum",
+    "games_last_14d_diff",
+    "games_last_14d_sum",
     "pace_sum",
     "off_rtg_sum",
     "def_rtg_sum",
@@ -342,6 +346,18 @@ def add_derived_features(frame: pd.DataFrame) -> pd.DataFrame:
     result["elo_diff"] = result["elo_home"] - result["elo_away"]
     result["rest_diff"] = result["days_rest_home"] - result["days_rest_away"]
     result["b2b_sum"] = result["is_b2b_home"] + result["is_b2b_away"]
+    result["games_last_7d_diff"] = (
+        result["games_last_7d_home"] - result["games_last_7d_away"]
+    )
+    result["games_last_7d_sum"] = (
+        result["games_last_7d_home"] + result["games_last_7d_away"]
+    )
+    result["games_last_14d_diff"] = (
+        result["games_last_14d_home"] - result["games_last_14d_away"]
+    )
+    result["games_last_14d_sum"] = (
+        result["games_last_14d_home"] + result["games_last_14d_away"]
+    )
     result["pace_sum"] = result["pace_roll10_home"] + result["pace_roll10_away"]
     result["off_rtg_sum"] = result["off_rtg_roll10_home"] + result["off_rtg_roll10_away"]
     result["def_rtg_sum"] = result["def_rtg_roll10_home"] + result["def_rtg_roll10_away"]
@@ -450,7 +466,7 @@ def build_team_state(team_games: pd.DataFrame, as_of: str | pd.Timestamp | None 
         state["games_last_14d"] = int(in_last_14)
         state["season_game_no"] = int(last["season_game_no"]) + 1
         state["recent_game_dates"] = ",".join(
-            history["game_date"].dt.strftime("%Y-%m-%d").tail(10).tolist()
+            history["game_date"].dt.strftime("%Y-%m-%d").tail(14).tolist()
         )
 
         states.append(state)
