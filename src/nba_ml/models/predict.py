@@ -110,6 +110,18 @@ ANALYSIS_FEATURES = (
     "close_rate_sum",
     "rest_diff",
     "b2b_sum",
+    "days_rest_home",
+    "days_rest_away",
+    "is_b2b_home",
+    "is_b2b_away",
+    "games_last_7d_home",
+    "games_last_7d_away",
+    "games_last_14d_home",
+    "games_last_14d_away",
+    "games_last_7d_diff",
+    "games_last_7d_sum",
+    "games_last_14d_diff",
+    "games_last_14d_sum",
     "elo_diff",
     "pts_exp_home",
     "pts_exp_away",
@@ -233,6 +245,13 @@ def predict_game(
         "away_elo": float(away_state["elo"]),
         "home_rest": float(home_state["days_rest"]),
         "away_rest": float(away_state["days_rest"]),
+        "rest_advantage": float(home_state["days_rest"] - away_state["days_rest"]),
+        "home_back_to_back": bool(home_state["is_b2b"]),
+        "away_back_to_back": bool(away_state["is_b2b"]),
+        "home_games_last_7d": int(home_state["games_last_7d"]),
+        "away_games_last_7d": int(away_state["games_last_7d"]),
+        "home_games_last_14d": int(home_state["games_last_14d"]),
+        "away_games_last_14d": int(away_state["games_last_14d"]),
     }
 
 
@@ -244,6 +263,12 @@ def format_prediction(result: dict[str, object]) -> str:
         f"Intervalo 80%: {low:.1f} - {high:.1f}",
         f"Descanso: {result['home']} {result['home_rest']:.0f} dias | "
         f"{result['away']} {result['away_rest']:.0f} dias",
+        f"Back-to-back: {result['home']} {'SI' if result['home_back_to_back'] else 'NO'} | "
+        f"{result['away']} {'SI' if result['away_back_to_back'] else 'NO'}",
+        f"Carga 7 dias: {result['home']} {result['home_games_last_7d']} partidos | "
+        f"{result['away']} {result['away_games_last_7d']} partidos",
+        f"Carga 14 dias: {result['home']} {result['home_games_last_14d']} partidos | "
+        f"{result['away']} {result['away_games_last_14d']} partidos",
     ]
     if result["line"] is not None:
         probability = float(result["probability_over"])
