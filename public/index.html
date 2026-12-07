@@ -739,6 +739,28 @@
         </section>
       </section>
       
+      <section id="tab-metrics-lab" class="tab-panel metrics-lab-section" role="tabpanel" aria-labelledby="tab-btn-metrics-lab" hidden>
+        <div class="section-head">
+          <div><p class="eyebrow">MODEL INTELLIGENCE · NBA TOTALS 2.0</p><h2>Metrics Lab</h2><p class="muted">Laboratorio de evaluación: precisión, calibración, errores, ganador, margen y comparación entre modelos. Usa predicciones fuera de muestra.</p></div>
+          <button class="btn btn-ghost" type="button" id="metricsLabRefresh">Actualizar métricas</button>
+        </div>
+        <div class="metrics-lab-toolbar">
+          <label>Ventana de análisis<select id="metricsLabWindow"><option value="all">Muestra cargada completa</option><option value="50">Últimos 50 partidos</option><option value="100" selected>Últimos 100 partidos</option><option value="200">Últimos 200 partidos</option></select></label>
+          <label>Equipo<input id="metricsLabTeam" type="search" placeholder="NYK, WAS o nombre..." autocomplete="off"></label>
+          <span class="control-note" id="metricsLabSource">Esperando datos del evaluador…</span>
+        </div>
+        <div id="metricsLabNotice" class="notice" role="status" hidden></div>
+        <div id="metricsLabSummary" class="summary-grid" aria-live="polite"><div class="summary-card summary-skeleton"><span class="k">Partidos</span><span class="v">—</span><span class="s">Cargando</span></div><div class="summary-card summary-skeleton"><span class="k">MAE total</span><span class="v">—</span><span class="s">Cargando</span></div><div class="summary-card summary-skeleton"><span class="k">Ganador</span><span class="v">—</span><span class="s">Cargando</span></div><div class="summary-card summary-skeleton"><span class="k">Brier</span><span class="v">—</span><span class="s">Cargando</span></div></div>
+        <div class="metrics-lab-grid">
+          <section class="panel metrics-lab-card"><div class="metrics-lab-card-head"><div><p class="eyebrow">01 · PRECISIÓN</p><h3>Error de proyección</h3></div><span class="metrics-lab-tag">Puntos</span></div><div id="metricsLabAccuracy" class="metrics-lab-kpis"></div><div id="metricsLabErrorBars" class="metrics-lab-bars"></div></section>
+          <section class="panel metrics-lab-card"><div class="metrics-lab-card-head"><div><p class="eyebrow">02 · MERCADOS</p><h3>Over / Under · Ganador · Margen</h3></div><span class="metrics-lab-tag">OOS</span></div><div id="metricsLabMarkets" class="metrics-lab-kpis"></div><p class="table-note">El hit rate Over/Under usa la línea de referencia del evaluador. El MAE de margen mide diferencia de puntos; no equivale a cubrir el hándicap de una casa sin líneas históricas.</p></section>
+          <section class="panel metrics-lab-card"><div class="metrics-lab-card-head"><div><p class="eyebrow">03 · PROBABILIDADES</p><h3>Calibración y Brier</h3></div><span class="metrics-lab-tag">0–1</span></div><div id="metricsLabCalibration" class="metrics-lab-calibration"></div></section>
+          <section class="panel metrics-lab-card"><div class="metrics-lab-card-head"><div><p class="eyebrow">04 · COMPARACIÓN</p><h3>Ridge vs. otros modelos</h3></div><span class="metrics-lab-tag">Test comparativo</span></div><div class="table-wrap"><table><thead><tr><th>Modelo</th><th class="num">MAE</th><th class="num">Sesgo</th><th class="num">≤10 pts</th></tr></thead><tbody id="metricsLabModels"><tr><td colspan="4">Cargando comparación…</td></tr></tbody></table></div></section>
+          <section class="panel metrics-lab-card metrics-lab-wide"><div class="metrics-lab-card-head"><div><p class="eyebrow">05 · DIAGNÓSTICO</p><h3>Partidos con mayor desviación</h3></div><span class="metrics-lab-tag">Auditoría de errores</span></div><div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Partido</th><th class="num">Proyectado</th><th class="num">Real</th><th class="num">Error</th><th class="num">Margen error</th></tr></thead><tbody id="metricsLabWorst"><tr><td colspan="6">Cargando partidos…</td></tr></tbody></table></div></section>
+          <section class="panel metrics-lab-card metrics-lab-wide"><div class="metrics-lab-card-head"><div><p class="eyebrow">06 · SEGMENTACIÓN</p><h3>Error según total real</h3></div><span class="metrics-lab-tag">Rangos de anotación</span></div><div class="table-wrap"><table><thead><tr><th>Total real</th><th class="num">Partidos</th><th class="num">MAE</th><th class="num">Sesgo</th></tr></thead><tbody id="metricsLabBuckets"><tr><td colspan="4">Cargando segmentos…</td></tr></tbody></table></div></section>
+        </div>
+        <p class="table-note" id="metricsLabFootnote">Las métricas describen rendimiento histórico y no garantizan resultados futuros. Se excluyen pushes de las tasas de acierto y no se estima ROI sin cuotas históricas reales.</p>
+      </section>
     </main>
     </div>
 
