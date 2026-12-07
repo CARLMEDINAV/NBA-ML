@@ -65,12 +65,12 @@
     if (!state.loaded) return;
     const games = selectedGames();
     const totalErrors = games.map((game) => Number(game.predicted_total) - Number(game.total_points)).filter(Number.isFinite);
-    const marginErrors = games.map((game) => Number(game.margin_error)).filter(Number.isFinite);
+    const marginErrors = games.filter((game) => game.margin_error !== null && game.margin_error !== undefined && game.margin_error !== "").map((game) => Number(game.margin_error)).filter(Number.isFinite);
     const absolute = totalErrors.map(Math.abs);
     const totalHits = games.filter((game) => game.hit === 0 || game.hit === 1);
     const winnerRows = games.filter((game) => game.possible_winner && game.actual_winner);
     const winnerHits = winnerRows.filter((game) => String(game.possible_winner).toLowerCase() === String(game.actual_winner).toLowerCase());
-    const probabilityRows = games.filter((game) => Number.isFinite(Number(game.probability_over)) && ["OVER", "UNDER"].includes(game.actual_result));
+    const probabilityRows = games.filter((game) => game.probability_over !== null && game.probability_over !== undefined && game.probability_over !== "" && Number.isFinite(Number(game.probability_over)) && ["OVER", "UNDER"].includes(game.actual_result));
     const brierValues = probabilityRows.map((game) => {
       const p = Number(game.probability_over);
       const y = game.actual_result === "OVER" ? 1 : 0;
@@ -143,7 +143,7 @@
       <tr><td>${esc(names[model.model] || model.model)}</td><td class="num">${number(model.mae)}</td><td class="num">${number(model.bias)}</td><td class="num">${percent(model.within_10)}</td></tr>`).join("") : '<tr><td colspan="4">Comparación de modelos no disponible en el artefacto.</td></tr>';
   }
   function renderWorst(games) {
-    const worst = [...games].filter((game)=>Number.isFinite(Number(game.error))).sort((a,b)=>Math.abs(Number(b.error))-Math.abs(Number(a.error))).slice(0,10);
+    const worst = [...games].filter((game)=>game.error !== null && game.error !== undefined && Number.isFinite(Number(game.error))).sort((a,b)=>Math.abs(Number(b.error))-Math.abs(Number(a.error))).slice(0,10);
     $("#metricsLabWorst").innerHTML = worst.length ? worst.map((game)=>`
       <tr><td>${esc(game.game_date)}</td><td>${esc((game.away_team||"")+" @ "+(game.home_team||""))}</td><td class="num">${number(game.predicted_total,1)}</td><td class="num">${number(game.total_points,1)}</td><td class="num ${Number(game.error)>0?"is-negative":"is-positive"}">${number(game.error,1)}</td><td class="num">${number(game.margin_error,1)}</td></tr>`).join("") : '<tr><td colspan="6">Sin datos suficientes.</td></tr>';
   }
