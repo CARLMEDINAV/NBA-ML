@@ -51,9 +51,8 @@ LOG = logging.getLogger(__name__)
 # Conjunto completo generado por el pipeline (se conserva para comparaciones).
 FULL_FEATURES = list(MODEL_FEATURES)
 
-# Conjunto parsimonioso elegido por validacion + walk-forward: mejor MAE medio
-# (14.84 vs 14.90 del completo) con 20 features en lugar de 76. Menos ruido,
-# mas interpretable y mas estable entre temporadas.
+# Conjunto parsimonioso base, ampliado con descanso y densidad de calendario.
+# La nueva version debe volver a validarse con walk-forward antes de promoverse.
 SELECTED_FEATURES = [
     "form_total",
     "exp_total",
@@ -68,6 +67,18 @@ SELECTED_FEATURES = [
     "close_rate_sum",
     "rest_diff",
     "b2b_sum",
+    "days_rest_home",
+    "days_rest_away",
+    "is_b2b_home",
+    "is_b2b_away",
+    "games_last_7d_home",
+    "games_last_7d_away",
+    "games_last_14d_home",
+    "games_last_14d_away",
+    "games_last_7d_diff",
+    "games_last_7d_sum",
+    "games_last_14d_diff",
+    "games_last_14d_sum",
     "elo_diff",
     "pts_exp_home",
     "pts_exp_away",
@@ -566,9 +577,10 @@ def write_report(
         "temporada se usan exclusivamente residuos de temporadas anteriores. "
         "Las primeras temporadas sin historial suficiente se muestran como NaN.",
         "",
-        "El set completo de 76 features obtuvo un MAE walk-forward medio de 14.90; "
-        "el conjunto parsimonioso de 20 features usado aqui, 14.84. Se prioriza el "
-        "modelo simple por estabilidad e interpretabilidad.",
+        "La seleccion de features de produccion incluye forma, eficiencia, Elo, "
+        "descanso por equipo, back-to-back y carga de partidos en ventanas de 7 y 14 dias. "
+        "La incorporacion de estas variables debe juzgarse por su comparacion walk-forward "
+        "contra el baseline anterior, no por una mejora asumida.",
         "",
         f"Sigma de residuos fuera de muestra: **{results['residual_sigma']:.2f} puntos**.",
         "",
