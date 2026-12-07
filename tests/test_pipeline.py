@@ -233,6 +233,41 @@ def test_feature_row_matches_model_contract():
         assert f"{column}_away" in MODEL_FEATURES
 
 
+def test_rest_and_schedule_load_features_reach_model_row():
+    team_games = build_team_games(make_raw(n_games=10))
+    state = build_team_state(team_games)
+    state["elo"] = 1500.0
+    for window in LEAGUE_WINDOWS:
+        state[f"league_total_roll{window}"] = 222.0
+    state["month"] = 1
+
+    home = state[state["team_abbreviation"] == "BOS"].iloc[0].copy()
+    away = state[state["team_abbreviation"] == "LAL"].iloc[0].copy()
+    home["days_rest"] = 2.0
+    away["days_rest"] = 4.0
+    home["is_b2b"] = 0
+    away["is_b2b"] = 0
+    home["games_last_7d"] = 4
+    away["games_last_7d"] = 2
+    home["games_last_14d"] = 7
+    away["games_last_14d"] = 5
+
+    row = build_feature_row(home, away).iloc[0]
+    assert row["days_rest_home"] == 2.0
+    assert row["days_rest_away"] == 4.0
+    assert row["rest_diff"] == -2.0
+    assert row["games_last_7d_diff"] == 2
+    assert row["games_last_7d_sum"] == 6
+    assert row["games_last_14d_diff"] == 2
+    assert row["games_last_14d_sum"] == 12
+    assert {
+        "days_rest_home", "days_rest_away", "is_b2b_home", "is_b2b_away",
+        "games_last_7d_home", "games_last_7d_away",
+        "games_last_14d_home", "games_last_14d_away",
+        "games_last_7d_diff", "games_last_14d_diff",
+    }.issubset(set(SELECTED_FEATURES))
+
+
 def test_meta_columns_are_never_features():
     assert set(META_COLUMNS).isdisjoint(set(MODEL_FEATURES))
 
