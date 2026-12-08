@@ -341,10 +341,10 @@ espn_401937099,2026-12-06,18:00,3,Final,NYK,WAS,Madison Square Garden,False,112,
 espn_401937100,2026-12-06,19:00,3,Final,MIN,LAC,Target Center,False,105,104,209.0
 espn_401937101,2026-12-06,19:00,3,Final,OKC,LAL,Paycom Center,False,113,117,230.0
 espn_401937102,2026-12-06,21:00,3,Final,DEN,SAC,Ball Arena,False,115,102,217.0
-espn_401937103,2026-12-07,19:00,1,12/7 - 7:00 PM EST,IND,MIA,Gainbridge Fieldhouse,False,0,0,
-espn_401937104,2026-12-07,19:30,1,12/7 - 7:30 PM EST,TOR,CHA,Scotiabank Arena,False,0,0,
-espn_401937105,2026-12-07,20:00,1,12/7 - 8:00 PM EST,CHI,BKN,United Center,False,0,0,
-espn_401937106,2026-12-07,20:00,1,12/7 - 8:00 PM EST,NOP,GSW,Smoothie King Center,False,0,0,
+espn_401937103,2026-12-07,19:00,3,Final,IND,MIA,Gainbridge Fieldhouse,False,138,110,248.0
+espn_401937104,2026-12-07,19:30,3,Final,TOR,CHA,Scotiabank Arena,False,117,111,228.0
+espn_401937105,2026-12-07,20:00,3,Final,CHI,BKN,United Center,False,91,118,209.0
+espn_401937106,2026-12-07,20:00,3,Final,NOP,GSW,Smoothie King Center,False,119,120,239.0
 espn_401937079,2026-12-08,00:00,1,TBD,TBD,TBD,,False,0,0,
 espn_401937080,2026-12-08,00:00,1,TBD,TBD,SAS,,False,0,0,
 espn_401937079,2026-12-08,19:00,1,12/8 - 7:00 PM EST,ATL,BOS,State Farm Arena,False,0,0,
