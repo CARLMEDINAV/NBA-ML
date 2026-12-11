@@ -5840,6 +5840,76 @@ def results(
 
 
 
+
+# ---------------------------------------------------------------------------
+# ESPN NBA transactions. Cache only in process memory; never persist to DB.
+# ---------------------------------------------------------------------------
+
+TRANSACTIONS_CACHE_SECONDS = 300
+TRANSACTIONS_CACHE: dict[str, Any] = {"expires_at": 0.0, "payload": None}
+
+
+@app.get("/api/transactions")
+def nba_transactions(limit: int = Query(150, ge=1, le=500)) -> JSONResponse:
+    """Recent ESPN NBA transactions, cached in memory for five minutes."""
+    now = time.time()
+    cached = TRANSACTIONS_CACHE.get("payload")
+    if cached is not None and now < float(TRANSACTIONS_CACHE.get("expires_at") or 0):
+        return _ok({**cached, "cached": True})
+
+    url = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/transactions"
+    try:
+        response = httpx.get(
+            url,
+            params={"season": 2026, "limit": limit},
+            headers={"User-Agent": "Mozilla/5.0 (compatible; nba-totals/1.0)", "Accept": "application/json"},
+            timeout=LIVE_TIMEOUT,
+            follow_redirects=True,
+        )
+        response.raise_for_status()
+        raw = response.json()
+    except Exception as error:
+        if cached is not None:
+            return _ok({**cached, "cached": True, "warning": "ESPN no respondió; se muestran los últimos datos disponibles en memoria."})
+        return _ok({"transactions": [], "source": "ESPN", "updated_at": None, "warning": f"No se pudieron consultar las transacciones de ESPN: {error}"})
+
+    items = raw.get("transactions") or raw.get("items") or []
+    if isinstance(items, dict):
+        items = list(items.values())
+
+    def _tx_text(value: Any) -> str:
+        if isinstance(value, dict):
+            return str(value.get("displayName") or value.get("fullName") or value.get("name") or value.get("text") or value.get("description") or "")
+        return str(value or "")
+
+    transactions = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        team = item.get("team") or {}
+        athlete = item.get("athlete") or {}
+        from_team = item.get("fromTeam") or {}
+        to_team = item.get("toTeam") or {}
+        description = _tx_text(item.get("description") or item.get("text"))
+        tx_type = _tx_text(item.get("type") or item.get("transactionType"))
+        transactions.append({
+            "id": str(item.get("id") or item.get("transactionId") or ""),
+            "date": str(item.get("date") or item.get("transactionDate") or ""),
+            "type": tx_type,
+            "description": description,
+            "player": _tx_text(athlete or item.get("athleteName")),
+            "team": _tx_text(team or item.get("teamDisplayName")),
+            "from_team": _tx_text(from_team),
+            "to_team": _tx_text(to_team),
+            "is_trade": "trade" in (tx_type + " " + description).lower() or "traspas" in (tx_type + " " + description).lower(),
+        })
+
+    payload = {"transactions": transactions, "source": "ESPN", "updated_at": pd.Timestamp.now(tz="UTC").isoformat(), "count": len(transactions), "warning": None}
+    TRANSACTIONS_CACHE["payload"] = payload
+    TRANSACTIONS_CACHE["expires_at"] = now + TRANSACTIONS_CACHE_SECONDS
+    return _ok({**payload, "cached": False})
+
+
 # ---------------------------------------------------------------------------
 # Live player scoring feed (ESPN). Independent from the prediction pipeline.
 # ---------------------------------------------------------------------------
