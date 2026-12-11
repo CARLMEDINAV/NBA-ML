@@ -2525,6 +2525,7 @@ function activateTab(name) {
   if (name === "players" && !state.loaded.players) loadPlayers();
   if (name === "props" && !state.loaded.props) loadProps();
   if (name === "teams") loadTeamImpactPlayers();
+  if (name === "trades") window.dispatchEvent(new CustomEvent("trades:activate"));
   if (name === "injuries") {
     window.dispatchEvent(new CustomEvent("injuries:activate"));
   }
