@@ -21,6 +21,7 @@
   <link rel="stylesheet" href="/blowout-tracker.css?v=1">
   <link rel="stylesheet" href="/lab-cards.css?v=4">
   <link rel="stylesheet" href="/prop-lab.css?v=1">
+  <link rel="stylesheet" href="/trades.css?v=1">
 </head>
 <body>
   <div class="page">
@@ -64,6 +65,7 @@
       <button class="tab" role="tab" id="tab-btn-props" aria-selected="false" aria-controls="tab-props" data-tab="props">Props</button>
       <button class="tab" role="tab" id="tab-btn-prop-lab" aria-selected="false" aria-controls="tab-prop-lab" data-tab="prop-lab">PROP LAB <span class="tab-count">NEW</span></button>
       <button class="tab" role="tab" id="tab-btn-teams" aria-selected="false" aria-controls="tab-teams" data-tab="teams">Equipos</button>
+      <button class="tab" role="tab" id="tab-btn-trades" aria-selected="false" aria-controls="tab-trades" data-tab="trades">Traspasos</button>
       <button class="tab" role="tab" id="tab-btn-lab-live" aria-selected="false" aria-controls="tab-lab-live" data-tab="lab-live">NBA Lab + Live</button>
       <button class="tab" role="tab" id="tab-btn-predict" aria-selected="false" aria-controls="tab-predict" data-tab="predict">Predicción</button>
     </nav>
@@ -659,6 +661,30 @@
       </section>
       </section>
 
+
+      <section id="tab-trades" class="tab-panel trades-section" role="tabpanel" aria-labelledby="tab-btn-trades" hidden>
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">NBA TOTALS · MOVIMIENTOS DE PLANTILLA</p>
+            <h2>NBA Trade Tracker</h2>
+            <p class="muted">Traspasos, fichajes, waivers y otros movimientos publicados por ESPN. Los datos se consultan al abrir esta sección y se mantienen solo en caché temporal.</p>
+          </div>
+          <button class="btn btn-ghost" type="button" id="tradesRefresh">Actualizar</button>
+        </div>
+        <div class="trades-toolbar">
+          <div class="trades-filter" role="group" aria-label="Filtrar movimientos">
+            <button class="is-active" type="button" data-trades-filter="all" aria-pressed="true">Todos</button>
+            <button type="button" data-trades-filter="trade" aria-pressed="false">Traspasos</button>
+          </div>
+          <span id="tradesMeta" class="control-note">Consultando ESPN…</span>
+        </div>
+        <div id="tradesNotice" class="notice" role="status" hidden></div>
+        <div id="tradesList" class="trades-list" aria-live="polite">
+          <div class="trades-empty"><span class="spinner"></span> Cargando movimientos NBA…</div>
+        </div>
+        <p class="table-note">Fuente: ESPN. La disponibilidad y clasificación dependen de los datos publicados por el proveedor. Esta sección no modifica las plantillas ni fuerza ajustes en las predicciones.</p>
+      </section>
+
       <section id="tab-predict" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-predict" hidden>
         <div class="section-head">
           <div>
@@ -899,6 +925,7 @@
     </p>
   </noscript>
   <script src="/app.js?v=20261123-chile-time" defer></script>
+  <script src="/trades.js?v=1" defer></script>
   <script src="/prop-lab.js?v=1" defer></script>
   <script src="/live-player-projection.js?v=1" defer></script>
   <script src="/player-notifications.js?v=2" defer></script>
