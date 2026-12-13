@@ -840,7 +840,46 @@ function resultsCard(game) {
       '<div class="results-pick"><span class="results-pick-label">OVER / UNDER</span><strong>' + esc(predictedSide) + '</strong><small>Real: ' + esc(actualSide) + '</small>' + overOutcome + '</div>' +
       '<div class="results-pick"><span class="results-pick-label">HÁNDICAP</span><strong>' + esc(game.model_handicap || "Sin proyección") + '</strong><small>Margen real: ' + (game.actual_margin == null ? "—" : signed(game.actual_margin, 1)) + '</small>' + handicapOutcome + '</div>' +
       '<div class="results-pick"><span class="results-pick-label">GANADOR</span><strong>' + esc(game.possible_winner || "Sin proyección") + '</strong><small>Ganó: ' + esc(game.actual_winner || "—") + '</small>' + resultOutcomePill(winnerHit) + '</div>' +
-    '</div></article>';
+    '</div>' +
+    '<div class="results-card-actions"><button class="btn btn-ghost btn-scorers" type="button" data-scorers-date="' + esc(game.game_date) + '" data-scorers-away="' + esc(game.away_team) + '" data-scorers-home="' + esc(game.home_team) + '">Ver anotadores</button></div>' +
+    '</article>';
+}
+
+
+function closeScorersModal() {
+  const modal = $("#resultsScorersModal");
+  if (modal) modal.hidden = true;
+}
+
+async function openScorersModal(button) {
+  const modal = $("#resultsScorersModal");
+  const content = $("#resultsScorersContent");
+  const title = $("#resultsScorersTitle");
+  if (!modal || !content || !title) return;
+  const date = button.dataset.scorersDate || "";
+  const away = button.dataset.scorersAway || "";
+  const home = button.dataset.scorersHome || "";
+  title.textContent = away + " @ " + home;
+  content.innerHTML = '<div class="empty"><span class="spinner"></span> Consultando box score…</div>';
+  modal.hidden = false;
+  document.body.classList.add("modal-open");
+  try {
+    const data = await api("/api/results/scorers", { date, away, home });
+    const teams = data.teams || [];
+    if (!teams.length || !teams.some((team) => (team.players || []).length)) {
+      content.innerHTML = '<div class="empty">' + esc(data.message || "No hay estadísticas individuales disponibles para este partido.") + '</div>';
+      return;
+    }
+    content.innerHTML = teams.map((team) => {
+      const players = (team.players || []).slice().sort((a,b) => Number(b.pts || 0) - Number(a.pts || 0));
+      return '<section class="scorers-team"><header><strong>' + esc(team.name || team.abbreviation) + '</strong><span>' + esc(team.score ?? "—") + ' pts</span></header>' +
+        '<div class="scorers-table-wrap"><table class="scorers-table"><thead><tr><th>Jugador</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th><th>ROB</th><th>TAP</th></tr></thead><tbody>' +
+        players.map((player) => '<tr' + (player.did_not_play ? ' class="did-not-play"' : '') + '><td><strong>' + esc(player.name) + '</strong>' + (player.did_not_play ? '<small>No jugó' + (player.reason ? ' · ' + esc(player.reason) : '') + '</small>' : '') + '</td><td>' + esc(player.min ?? "—") + '</td><td><b>' + esc(player.pts ?? "—") + '</b></td><td>' + esc(player.reb ?? "—") + '</td><td>' + esc(player.ast ?? "—") + '</td><td>' + esc(player.stl ?? "—") + '</td><td>' + esc(player.blk ?? "—") + '</td></tr>').join("") +
+        '</tbody></table></div></section>';
+    }).join("") + '<p class="scorers-source">Fuente: ESPN box score · ' + esc(data.updated_at || "") + '</p>';
+  } catch (error) {
+    content.innerHTML = '<div class="empty">No se pudo cargar el box score: ' + esc(error.message) + '</div>';
+  }
 }
 
 async function loadResults(silent = false) {
@@ -2631,6 +2670,18 @@ function bindEvents() {
   bind("#teamImpactWindow", "change", loadTeammateAbsenceImpact);
 
   bind("#resultsRefresh", "click", loadResults);
+
+  bind("#resultsCards", "click", (event) => {
+    const button = event.target.closest("[data-scorers-date]");
+    if (button) openScorersModal(button);
+  });
+  bind("#resultsScorersClose", "click", closeScorersModal);
+  bind("#resultsScorersModal", "click", (event) => {
+    if (event.target.id === "resultsScorersModal") closeScorersModal();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") closeScorersModal();
+  });
 
 
   $$(".results-nav-btn").forEach((button) => {
