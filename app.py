@@ -5852,7 +5852,7 @@ RESULT_SCORERS_CACHE: dict[str, Any] = {}
 
 @app.get("/api/results/scorers")
 def results_scorers(
-    date: str = Query(..., pattern=r"^\\d{4}-\\d{2}-\\d{2}$"),
+    date: str = Query(..., pattern=r"^\d{4}-\d{2}-\d{2}$"),
     away: str = Query(..., min_length=2, max_length=4),
     home: str = Query(..., min_length=2, max_length=4),
 ) -> JSONResponse:
