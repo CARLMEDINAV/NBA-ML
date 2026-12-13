@@ -6234,6 +6234,109 @@ def live_player_stats(player_id: int = Query(..., ge=1)) -> JSONResponse:
 
 
 
+# ESPN NBA box scores for completed games. Cached only in process memory.
+# ---------------------------------------------------------------------------
+
+RESULT_SCORERS_CACHE_SECONDS = 300
+RESULT_SCORERS_CACHE: dict[str, Any] = {}
+
+
+@app.get("/api/results/scorers")
+def results_scorers(
+    date: str = Query(..., pattern=r"^\d{4}-\d{2}-\d{2}$"),
+    away: str = Query(..., min_length=2, max_length=4),
+    home: str = Query(..., min_length=2, max_length=4),
+) -> JSONResponse:
+    """Return both teams' player box scores for a final game, without DB persistence."""
+    cache_key = f"{date}:{away.upper()}:{home.upper()}"
+    now = time.time()
+    cached = RESULT_SCORERS_CACHE.get(cache_key)
+    if cached and now - cached.get("_cached_at", 0) < RESULT_SCORERS_CACHE_SECONDS:
+        return _ok({k: v for k, v in cached.items() if k != "_cached_at"})
+
+    headers = {
+        "User-Agent": "Mozilla/5.0 (compatible; nba-totals/1.0)",
+        "Accept": "application/json",
+    }
+    aliases = {"GSW": "GS", "NOP": "NO", "NYK": "NY", "SAS": "SA", "UTA": "UTAH", "WAS": "WSH"}
+    def team_key(value: Any) -> str:
+        code = str(value or "").upper().strip()
+        return {"GS": "GSW", "NO": "NOP", "NY": "NYK", "SA": "SAS", "UTAH": "UTA", "WSH": "WAS"}.get(code, code)
+
+    try:
+        scoreboard = httpx.get(
+            "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard",
+            params={"dates": pd.Timestamp(date).strftime("%Y%m%d")},
+            headers=headers, timeout=LIVE_TIMEOUT, follow_redirects=True,
+        )
+        scoreboard.raise_for_status()
+        events = scoreboard.json().get("events") or []
+        event = None
+        for candidate in events:
+            competition = (candidate.get("competitions") or [{}])[0]
+            competitors = competition.get("competitors") or []
+            codes = {team_key((item.get("team") or {}).get("abbreviation")) for item in competitors}
+            status = (candidate.get("status") or {}).get("type") or {}
+            if team_key(away) in codes and team_key(home) in codes and status.get("state") == "post":
+                event = candidate
+                break
+        if event is None:
+            return _ok({"available": False, "teams": [], "message": "ESPN no encontró el box score final de este partido."})
+
+        response = httpx.get(
+            "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary",
+            params={"event": str(event.get("id") or "")},
+            headers=headers, timeout=LIVE_TIMEOUT, follow_redirects=True,
+        )
+        response.raise_for_status()
+        summary = response.json()
+        team_blocks = (summary.get("boxscore") or {}).get("players") or []
+        result_teams = []
+        for block in team_blocks:
+            team = block.get("team") or {}
+            statistics = (block.get("statistics") or [{}])[0]
+            keys = statistics.get("keys") or []
+            players = []
+            for athlete in statistics.get("athletes") or []:
+                info = athlete.get("athlete") or {}
+                raw = dict(zip(keys, athlete.get("stats") or []))
+                def stat(*names: str, default: Any = "0") -> Any:
+                    return next((raw[name] for name in names if name in raw), default)
+                players.append({
+                    "name": info.get("displayName") or info.get("fullName") or "Jugador",
+                    "min": stat("minutes", "min", default="—"),
+                    "pts": stat("points", "pts"),
+                    "reb": stat("rebounds", "reb"),
+                    "ast": stat("assists", "ast"),
+                    "stl": stat("steals", "stl"),
+                    "blk": stat("blocks", "blk"),
+                    "did_not_play": bool(athlete.get("didNotPlay")),
+                    "reason": athlete.get("reason") or "",
+                })
+            competitor = next((item for item in ((event.get("competitions") or [{}])[0]).get("competitors") or []
+                               if team_key((item.get("team") or {}).get("abbreviation")) == team_key(team.get("abbreviation"))), {})
+            result_teams.append({
+                "abbreviation": team.get("abbreviation") or "",
+                "name": team.get("displayName") or team.get("name") or team.get("abbreviation") or "",
+                "score": int(float(competitor.get("score") or 0)),
+                "players": players,
+            })
+        payload = {
+            "available": bool(result_teams),
+            "source": "ESPN box score",
+            "updated_at": pd.Timestamp.now(tz="UTC").isoformat(),
+            "teams": result_teams,
+            "message": "Estadísticas individuales del partido finalizado.",
+        }
+        RESULT_SCORERS_CACHE[cache_key] = {**payload, "_cached_at": now}
+        return _ok(payload)
+    except Exception as error:
+        return _ok({"available": False, "teams": [], "source": "ESPN", "message": f"No se pudo consultar el box score: {error}"})
+
+
+# ---------------------------------------------------------------------------
+
+
 if PUBLIC_DIR.exists():
     # Debe ir al final: las rutas /api tienen prioridad sobre el mount estatico.
     app.mount("/", StaticFiles(directory=str(PUBLIC_DIR), html=True), name="static")
