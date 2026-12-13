@@ -4287,3 +4287,26 @@ touch-action: manipulation;
 .live-player-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;color:var(--muted);font-size:.65rem}
 .live-player-note{margin:10px 0 0;color:var(--muted);font-size:.64rem;line-height:1.5}
 @media(max-width:560px){.live-player-current{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.live-player-stat{padding:7px 4px}.live-player-stat strong{font-size:.9rem}.live-player-scenarios{gap:5px}.live-player-scenario{padding:7px 5px}.live-player-scenario strong{font-size:.88rem}.live-player-projection-head{flex-direction:column}}
+
+
+/* Box score modal en Resultados */
+.results-card-actions{display:flex;justify-content:flex-end;margin-top:12px}
+.btn-scorers{min-height:36px;padding:8px 13px;font-size:.76rem}
+.results-scorers-backdrop{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:14px;background:rgba(2,6,16,.78);backdrop-filter:blur(8px)}
+.results-scorers-backdrop[hidden]{display:none}
+.results-scorers-dialog{width:min(100%,760px);max-height:min(90vh,820px);overflow:auto;padding:20px;border:1px solid var(--border);border-radius:20px;background:var(--panel,#111827);box-shadow:0 24px 80px rgba(0,0,0,.55)}
+.results-scorers-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+.results-scorers-heading h2{margin:2px 0;font-size:1.2rem}
+.results-scorers-close{width:38px;height:38px;border:1px solid var(--border);border-radius:11px;background:transparent;color:var(--text);font-size:1.5rem;cursor:pointer}
+.scorers-team{margin:14px 0;padding:12px;border:1px solid var(--border);border-radius:14px;background:rgba(255,255,255,.02)}
+.scorers-team>header{display:flex;justify-content:space-between;gap:12px;padding-bottom:10px;border-bottom:1px solid var(--border);font-size:.9rem}
+.scorers-team>header span{font:800 .85rem var(--mono);color:var(--muted)}
+.scorers-table-wrap{overflow-x:auto}
+.scorers-table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:.75rem}
+.scorers-table th,.scorers-table td{padding:9px 8px;border-bottom:1px solid rgba(255,255,255,.06);text-align:right}
+.scorers-table th:first-child,.scorers-table td:first-child{text-align:left;min-width:145px}
+.scorers-table th{color:var(--muted);font-size:.64rem;letter-spacing:.06em}
+.scorers-table td:first-child small{display:block;color:var(--muted);font-size:.62rem;margin-top:3px}
+.scorers-table .did-not-play{opacity:.55}
+.scorers-source{margin:12px 0 0;color:var(--muted);font-size:.65rem}
+@media(max-width:600px){.results-scorers-dialog{padding:14px;border-radius:16px}.scorers-table th,.scorers-table td{padding:8px 6px;font-size:.68rem}.scorers-table th:first-child,.scorers-table td:first-child{min-width:130px}}
