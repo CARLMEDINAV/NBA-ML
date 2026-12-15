@@ -1282,16 +1282,16 @@ async function loadPlayers() {
       const avatar = headshotUrl
         ? `<img src="${esc(headshotUrl)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">`
         : `<span class="nba-player-card-fallback">${esc(initials(player.player_name))}</span>`;
-      return `<button type="button" class="nba-player-card" ${canOpenDetail ? `data-player-id="${esc(player.player_id)}"` : "disabled"} title="${canOpenDetail ? "Abrir ficha del jugador" : "Ficha no disponible"}">
-        <span class="nba-player-card-head"><small>#${index + 1} · ${esc(player.team || "NBA")}</small><span>${num(player.gp, 0)} PJ</span></span>
-        <span class="nba-player-card-identity">${avatar}<span><strong>${esc(player.player_name)}</strong><small>${esc(data.season)} · ${data.mode === "pergame" ? "Por partido" : "Totales"}</small></span></span>
+      return `<button type="button" class="nba-player-card players-rank-card ${index === 0 ? "players-rank-card-leader" : ""}" ${canOpenDetail ? `data-player-id="${esc(player.player_id)}"` : "disabled"} title="${canOpenDetail ? "Abrir ficha del jugador" : "Ficha no disponible"}">
+        <span class="nba-player-card-head"><small><span class="players-rank-number">${String(index + 1).padStart(2,"0")}</span> ${esc(player.team || "NBA")}</small><span class="players-games-pill">${num(player.gp, 0)} PJ</span></span>
+        <span class="nba-player-card-identity">${avatar}<span><strong>${esc(player.player_name)}</strong><small>${esc(data.season)} · ${data.mode === "pergame" ? "Por partido" : "Totales"}</small></span><span class="players-open-arrow" aria-hidden="true">↗</span></span>
         <span class="nba-player-card-stats">
           <span><small>PTS</small><b>${num(player.pts)}</b></span>
           <span><small>REB</small><b>${num(player.reb)}</b></span>
           <span><small>AST</small><b>${num(player.ast)}</b></span>
           <span class="is-highlight"><small>PRA</small><b>${num(player.pra)}</b></span>
         </span>
-        <span class="nba-player-card-foot"><span>DD ${num(player.dd_count, 0)} · TD ${num(player.td_count, 0)}</span><span>MIN ${num(player.min)}</span><span>Ver ficha <i aria-hidden="true">↗</i></span></span>
+        <span class="nba-player-card-foot"><span class="players-achievement-pills"><span>DD <b>${num(player.dd_count, 0)}</b></span><span>TD <b>${num(player.td_count, 0)}</b></span></span><span>MIN ${num(player.min)}</span></span>
       </button>`;
     }).join("");
     const rosterNote = data.season === "2025-26" ? "equipos de esa temporada" : "equipos actuales";
