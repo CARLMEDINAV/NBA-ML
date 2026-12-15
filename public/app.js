@@ -30,7 +30,7 @@ const state = {
     limit: 25,
     q: "",
   },
-  props: { days: 5, team: "", limit: 8, date: "", gameId: "", players: [], selectedPlayerId: "", selectedStat: "pts", line: null, card: null, cardCache: {}, requestId: 0 },
+  props: { days: 5, team: "", limit: 8, date: "", gameId: "", players: [], selectedPlayerId: "", selectedStat: "pts", line: null, card: null, cardCache: {}, opponentDefense: null, opponentDefenseCache: {}, opponentDefenseRequestId: 0, requestId: 0 },
   detail: {
     playerId: null,
     data: null,
@@ -1530,8 +1530,10 @@ async function loadPropsPlayerCard(playerId, silent = false) {
   if (!playerId) return;
   if (state.props.cardCache[playerId]) {
     state.props.card = state.props.cardCache[playerId];
+    state.props.opponentDefense = null;
     if (state.props.line === null) state.props.line = pdDefaultLine(state.props.card, state.props.selectedStat);
     renderPropsAnalyzer();
+    loadPropsOpponentDefense(state.props.card);
     return;
   }
   const requestId = ++state.props.requestId;
@@ -1543,8 +1545,10 @@ async function loadPropsPlayerCard(playerId, silent = false) {
     if (requestId !== state.props.requestId || String(state.props.selectedPlayerId) !== String(playerId)) return;
     state.props.cardCache[playerId] = data;
     state.props.card = data;
+    state.props.opponentDefense = null;
     state.props.line = pdDefaultLine(data, state.props.selectedStat);
     renderPropsAnalyzer();
+    loadPropsOpponentDefense(data);
   } catch (error) {
     if (requestId !== state.props.requestId) return;
     state.props.card = null;
@@ -1558,6 +1562,34 @@ function propsLineValue() {
   return Number.isFinite(value) && value >= 0 ? value : 0.5;
 }
 
+async function loadPropsOpponentDefense(card) {
+  const player = card?.player || {};
+  const upcoming = card?.upcoming || {};
+  const opponent = String(upcoming.opponent || card?.h2h?.opponent || "").toUpperCase();
+  const rawPosition = String(player.position || player.position_group || player.position_abbreviation || "").toUpperCase();
+  const position = /^(C|CENTER)/.test(rawPosition) ? "C" : /^(F|FORWARD|SF|PF)/.test(rawPosition) ? "F" : /^(G|GUARD|PG|SG)/.test(rawPosition) ? "G" : "";
+  const requestId = ++state.props.opponentDefenseRequestId;
+  state.props.opponentDefense = null;
+  if (!opponent || !position) { renderPropsAnalyzer(); return; }
+  const key = opponent + ":" + position;
+  if (state.props.opponentDefenseCache[key]) {
+    state.props.opponentDefense = state.props.opponentDefenseCache[key];
+    renderPropsAnalyzer();
+    return;
+  }
+  try {
+    const data = await api("/api/position-vs-opponent", { opponent, position, window: 10 });
+    if (requestId !== state.props.opponentDefenseRequestId || state.props.card !== card) return;
+    state.props.opponentDefenseCache[key] = data;
+    state.props.opponentDefense = data;
+    renderPropsAnalyzer();
+  } catch (error) {
+    if (requestId !== state.props.opponentDefenseRequestId) return;
+    state.props.opponentDefense = { available: false, reason: error.message };
+    renderPropsAnalyzer();
+  }
+}
+
 function renderPropsAnalyzer() {
   const card = state.props.card;
   const stat = state.props.selectedStat || "pts";
@@ -1568,12 +1600,14 @@ function renderPropsAnalyzer() {
   const results = $("#propsHitResults");
   const chart = $("#propsHistoryChart");
   const context = $("#propsMatchupContext");
+  const pointsOu = $("#propsPointsOu");
   const lineInput = $("#propsLine");
   if (lineInput && document.activeElement !== lineInput) lineInput.value = line.toFixed(1);
   if (!card) {
     if (summary) summary.hidden = true;
     if (results) results.innerHTML = [5,10].map((n) => '<div class="props-hit-card is-empty"><span>ÚLTIMOS ' + n + '</span><strong>—</strong><small>Esperando datos</small></div>').join("");
     if (chart) chart.innerHTML = "";
+    if (pointsOu) pointsOu.innerHTML = '<div class="props-context-empty">Selecciona un jugador para analizar OVER / UNDER y la defensa rival.</div>';
     if (context) context.innerHTML = "";
     if (status && !status.textContent.includes("No se pudo")) status.textContent = state.props.selectedPlayerId ? "Cargando historial del jugador…" : "Selecciona un jugador para analizar sus últimos partidos.";
     return;
@@ -1648,6 +1682,31 @@ function renderPropsAnalyzer() {
           const opponent = game.opponent || game.matchup || game.team_abbreviation || "PJ";
           return '<div class="props-bar-item" title="' + esc((date ? date + " · " : "") + opponent + " · " + num(value) + " " + statLabel) + '"><strong>' + num(value,0) + '</strong><div class="props-bar-track"><i class="' + (hit ? "over" : "under") + '" style="height:' + height + '%"></i></div><small>' + esc(String(opponent).replace(/^.*?@\s*|^.*?vs\.?\s*/i,"").slice(0,5)) + '</small></div>';
         }).join("") + '</div><div class="props-chart-line-note">La línea es ' + num(line) + '. Verde = iguala o supera; rojo = queda por debajo.</div>';
+    }
+  }
+
+  if (pointsOu) {
+    if (stat !== "pts") {
+      pointsOu.innerHTML = '<div class="props-ou-head"><div><small>PLAYER POINTS O/U</small><strong>Mercado disponible para Puntos (PTS)</strong></div></div><p class="props-context-disclaimer">Cambia la estadística a Puntos (PTS) para consultar el OVER / UNDER de anotación.</p>';
+    } else {
+      const recent5 = values.slice(0, 5);
+      const recent10 = values.slice(0, 10);
+      const hitRate = (items) => items.length ? items.filter((item) => item.value > line).length / items.length : null;
+      const over5 = hitRate(recent5), over10 = hitRate(recent10);
+      const average10 = recent10.length ? recent10.reduce((sum, item) => sum + item.value, 0) / recent10.length : null;
+      const defense = state.props.opponentDefense;
+      const defenseAvailable = defense && defense.available && Number.isFinite(Number(defense.average));
+      const defenseTone = defenseAvailable ? (Number(defense.average) >= line ? "is-good" : "is-caution") : "";
+      const defenseText = defenseAvailable
+        ? '<div class="props-ou-defense ' + defenseTone + '"><small>DEFENSA RIVAL VS. POSICIÓN · ' + esc(defense.opponent || "") + '</small><strong>' + num(defense.average) + ' PTS permitidos por actuación</strong><span>Media de ' + esc(String(defense.sample || 0)) + ' actuaciones en los últimos ' + esc(String(defense.games_checked || 10)) + ' partidos del rival · Posición ' + esc(defense.position || "") + '</span></div>'
+        : '<div class="props-ou-defense"><small>ANÁLISIS DEFENSIVO DEL RIVAL</small><strong>' + (defense ? 'Datos no disponibles' : 'Consultando matchup…') + '</strong><span>' + esc(defense?.reason || "Se necesita posición y próximo rival para consultar el historial defensivo.") + '</span></div>';
+      pointsOu.innerHTML = '<div class="props-ou-head"><div><small>PLAYER POINTS O/U</small><strong>Mercado de puntos · línea ' + num(line) + '</strong></div><span class="props-ou-live">PTS</span></div>' +
+        '<div class="props-ou-grid"><article><small>OVER · L5</small><strong>' + pct(over5) + '</strong><span>' + recent5.filter((item) => item.value > line).length + '/' + recent5.length + ' partidos sobre la línea</span></article>' +
+        '<article><small>OVER · L10</small><strong>' + pct(over10) + '</strong><span>' + recent10.filter((item) => item.value > line).length + '/' + recent10.length + ' partidos sobre la línea</span></article>' +
+        '<article><small>UNDER · L10</small><strong>' + pct(over10 === null ? null : 1 - over10) + '</strong><span>' + recent10.filter((item) => item.value < line).length + '/' + recent10.length + ' partidos bajo la línea</span></article>' +
+        '<article><small>PROMEDIO · L10</small><strong>' + num(average10) + '</strong><span>PTS anotados en la muestra reciente</span></article></div>' +
+        defenseText +
+        '<p class="props-context-disclaimer">Frecuencias históricas, no probabilidades predictivas calibradas. Los partidos exactamente iguales a la línea se contabilizan como push y no como OVER ni UNDER. La defensa rival usa actuaciones recientes por grupo de posición (G/F/C), no una asignación individual de defensor.</p>';
     }
   }
 
