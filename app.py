@@ -5660,11 +5660,14 @@ def player_card(
         )
 
     last_state = pd.to_datetime(player_state["last_game_date"]).max().normalize()
+    position_lookup = _espn_position_lookup()
+    player_position = position_lookup.get(_name_key(str(state_row["player_name"])))
     player = {
         "player_id": player_id,
         "player_name": str(state_row["player_name"]),
         "team": team,
         "team_name": team_name,
+        "position": player_position,
         "team_logo_url": _team_logo_url(team_ids.get(team)),
         "headshot_url": (
             "https://cdn.nba.com/headshots/nba/latest/260x190/"
