@@ -4621,6 +4621,7 @@ def players(
     team: str | None = None,
     min_gp: int = Query(1, ge=1, le=82),
     q: str | None = None,
+    achievement: str = "all",
 ) -> JSONResponse:
     if season not in AVAILABLE_SEASONS:
         raise HTTPException(
@@ -4635,7 +4636,37 @@ def players(
             status_code=400, detail=f"sort debe ser uno de {sorted(SORT_COLUMNS)}"
         )
 
+    achievement_key = achievement.strip().lower()
+    if achievement_key not in {"all", "double", "triple"}:
+        raise HTTPException(status_code=400, detail="achievement debe ser all, double o triple")
+
     frame = _players(season, mode_key)
+    history = _player_history()
+    if not history.empty and "season" in history.columns:
+        logs = history[history["season"].astype(str).eq(season)].copy()
+        stat_columns = [column for column in ["pts", "reb", "ast", "stl", "blk"] if column in logs.columns]
+        if stat_columns and "player_id" in logs.columns:
+            for column in stat_columns:
+                logs[column] = pd.to_numeric(logs[column], errors="coerce").fillna(0)
+            tens = logs[stat_columns].ge(10).sum(axis=1)
+            logs["_double"] = tens.ge(2)
+            logs["_triple"] = tens.ge(3)
+            counts = logs.groupby("player_id").agg(
+                dd_count=("_double", "sum"),
+                td_count=("_triple", "sum"),
+            ).reset_index()
+            frame = frame.merge(counts, on="player_id", how="left")
+        else:
+            frame["dd_count"] = 0
+            frame["td_count"] = 0
+    else:
+        frame["dd_count"] = 0
+        frame["td_count"] = 0
+    frame[["dd_count", "td_count"]] = frame[["dd_count", "td_count"]].fillna(0).astype(int)
+    if achievement_key == "double":
+        frame = frame[frame["dd_count"] > 0]
+    elif achievement_key == "triple":
+        frame = frame[frame["td_count"] > 0]
     if team:
         selected = [item.strip().upper() for item in team.split(",") if item.strip()]
         if selected:
@@ -4658,6 +4689,8 @@ def players(
         "reb",
         "ast",
         "pra",
+        "dd_count",
+        "td_count",
     ]
     if "position" in frame.columns:
         fields.insert(3, "position")
