@@ -291,6 +291,13 @@
           <label>Equipo
             <select id="playersTeam"><option value="">Todos</option></select>
           </label>
+          <label>Hitos
+            <select id="playersAchievement">
+              <option value="all" selected>Todos</option>
+              <option value="double">Doble-doble</option>
+              <option value="triple">Triple-doble</option>
+            </select>
+          </label>
           <label>Mín. PJ
             <input id="playersMinGp" type="number" min="1" max="82" value="1" inputmode="numeric">
           </label>
@@ -316,7 +323,7 @@
               <tr>
                 <th scope="col">#</th><th scope="col">Jugador</th><th scope="col">Equipo</th><th scope="col" class="num">PJ</th>
                 <th scope="col" class="num">Min</th><th scope="col" class="num">PTS</th><th scope="col" class="num">REB</th>
-                <th scope="col" class="num">AST</th><th scope="col" class="num">PRA</th>
+                <th scope="col" class="num">AST</th><th scope="col" class="num">PRA</th><th scope="col" class="num">DD</th><th scope="col" class="num">TD</th>
               </tr>
             </thead>
             <tbody id="playersBody"></tbody>
