@@ -258,78 +258,92 @@
         </section>
       </section>
 
-      <section id="tab-players" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-players" hidden>
-        <div class="section-head">
-          <div>
-            <p class="eyebrow">Estadísticas</p>
-            <h2>Jugadores</h2>
-            <p class="muted" id="playersSubtitle">PRA = puntos + rebotes + asistencias.</p>
+      <section id="tab-players" class="tab-panel players-hub" role="tabpanel" aria-labelledby="tab-btn-players" hidden>
+        <div class="players-hero">
+          <div class="players-hero-copy">
+            <p class="eyebrow"><span class="players-live-dot"></span> NBA · PLAYER CENTER</p>
+            <h2>Explora el rendimiento.</h2>
+            <p>Estadísticas, líderes y logros individuales de cada jugador.</p>
           </div>
-          <button class="btn btn-ghost" type="button" id="playersRefresh">Actualizar</button>
+          <button class="btn btn-ghost players-refresh" type="button" id="playersRefresh"><span aria-hidden="true">↻</span> Actualizar</button>
         </div>
-        <div class="controls-row">
-          <label>Temporada
-            <select id="playersSeason">
-              <option value="2025-26">2025-26 · histórica</option>
-              <option value="2026-27" selected>2026-27 · actual</option>
-            </select>
-          </label>
-          <label>Modo
-            <select id="playersMode">
-              <option value="pergame" selected>Por partido</option>
-              <option value="totals">Totales</option>
-            </select>
-          </label>
-          <label>Orden
-            <select id="playersSort">
-              <option value="pra" selected>PRA</option>
-              <option value="pts">PTS</option>
-              <option value="reb">REB</option>
-              <option value="ast">AST</option>
-            </select>
-          </label>
-          <label>Equipo
-            <select id="playersTeam"><option value="">Todos</option></select>
-          </label>
-          <label>Hitos
-            <select id="playersAchievement">
-              <option value="all" selected>Todos</option>
-              <option value="double">Doble-doble</option>
-              <option value="triple">Triple-doble</option>
-            </select>
-          </label>
-          <label>Mín. PJ
-            <input id="playersMinGp" type="number" min="1" max="82" value="1" inputmode="numeric">
-          </label>
-          <label>Filas
-            <select id="playersLimit">
-              <option value="10">10</option>
-              <option value="25" selected>25</option>
-              <option value="50">50</option>
-              <option value="100">100</option>
-            </select>
-          </label>
-          <label class="grow">Buscar
-            <input id="playersSearch" type="search" placeholder="Nombre del jugador" autocomplete="off" spellcheck="false">
-          </label>
+
+        <div class="players-filter-panel">
+          <div class="players-filter-heading">
+            <div><span class="players-filter-kicker">CENTRO DE DATOS</span><strong>Personaliza tu búsqueda</strong></div>
+            <span class="players-filter-hint">Los filtros se aplican al instante</span>
+          </div>
+          <div class="controls-row players-controls">
+            <label>Temporada
+              <select id="playersSeason">
+                <option value="2025-26">2025-26 · histórica</option>
+                <option value="2026-27" selected>2026-27 · actual</option>
+              </select>
+            </label>
+            <label>Estadísticas
+              <select id="playersMode">
+                <option value="pergame" selected>Por partido</option>
+                <option value="totals">Totales</option>
+              </select>
+            </label>
+            <label>Ordenar por
+              <select id="playersSort">
+                <option value="pra" selected>PRA</option>
+                <option value="pts">Puntos</option>
+                <option value="reb">Rebotes</option>
+                <option value="ast">Asistencias</option>
+              </select>
+            </label>
+            <label>Equipo
+              <select id="playersTeam"><option value="">Todos</option></select>
+            </label>
+            <label>Logros
+              <select id="playersAchievement">
+                <option value="all" selected>Todos los jugadores</option>
+                <option value="double">Doble-doble</option>
+                <option value="triple">Triple-doble</option>
+              </select>
+            </label>
+            <label>Mínimo PJ
+              <input id="playersMinGp" type="number" min="1" max="82" value="1" inputmode="numeric">
+            </label>
+            <label>Mostrar
+              <select id="playersLimit">
+                <option value="10">10 jugadores</option>
+                <option value="25" selected>25 jugadores</option>
+                <option value="50">50 jugadores</option>
+                <option value="100">100 jugadores</option>
+              </select>
+            </label>
+            <label class="grow players-search">Buscar jugador
+              <input id="playersSearch" type="search" placeholder="Ej. Nikola Jokic, Shai Gilgeous…" autocomplete="off" spellcheck="false">
+            </label>
+          </div>
         </div>
+
         <div id="playersNotice" class="notice" role="status" hidden></div>
-        <div class="summary-grid" id="playersSummary" aria-live="polite"></div>
-        <div class="bars" id="playersBars"></div>
+        <div class="players-overview">
+          <div class="players-overview-title"><div><span class="players-filter-kicker">RESUMEN DE TEMPORADA</span><h3>Panorama general</h3></div><span id="playersSubtitle">PRA = puntos + rebotes + asistencias.</span></div>
+          <div class="summary-grid players-summary" id="playersSummary" aria-live="polite"></div>
+        </div>
+
+        <div class="players-results-heading">
+          <div><span class="players-filter-kicker">RANKING INDIVIDUAL</span><h3>Jugadores destacados</h3></div>
+          <span class="players-ranking-note">Selecciona una tarjeta para abrir su ficha <span aria-hidden="true">↗</span></span>
+        </div>
+        <div class="bars" id="playersBars" hidden></div>
         <div id="playersCards" class="nba-card-grid players-cards-grid" aria-live="polite"></div>
         <div class="table-wrap players-table-wrap" hidden>
           <table aria-label="Jugadores con medias por partido o totales">
-            <thead>
-              <tr>
-                <th scope="col">#</th><th scope="col">Jugador</th><th scope="col">Equipo</th><th scope="col" class="num">PJ</th>
-                <th scope="col" class="num">Min</th><th scope="col" class="num">PTS</th><th scope="col" class="num">REB</th>
-                <th scope="col" class="num">AST</th><th scope="col" class="num">PRA</th><th scope="col" class="num">DD</th><th scope="col" class="num">TD</th>
-              </tr>
-            </thead>
+            <thead><tr>
+              <th scope="col">#</th><th scope="col">Jugador</th><th scope="col">Equipo</th><th scope="col" class="num">PJ</th>
+              <th scope="col" class="num">Min</th><th scope="col" class="num">PTS</th><th scope="col" class="num">REB</th>
+              <th scope="col" class="num">AST</th><th scope="col" class="num">PRA</th><th scope="col" class="num">DD</th><th scope="col" class="num">TD</th>
+            </tr></thead>
             <tbody id="playersBody"></tbody>
           </table>
         </div>
-        <p class="table-note" id="playersNote"></p>
+        <p class="table-note players-footnote" id="playersNote"></p>
       </section>
 
       <section id="tab-injuries" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-injuries" hidden>
