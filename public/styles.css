@@ -4309,3 +4309,55 @@ touch-action: manipulation;
 .scorers-table .did-not-play{opacity:.55}
 .scorers-source{margin:12px 0 0;color:var(--muted);font-size:.65rem}
 @media(max-width:600px){.results-scorers-dialog{padding:14px;border-radius:16px}.scorers-table th,.scorers-table td{padding:8px 6px;font-size:.68rem}.scorers-table th:first-child,.scorers-table td:first-child{min-width:130px}}
+
+
+/* PLAYER CENTER — rediseño editorial */
+.players-hub{--players-accent:var(--orange)}
+.players-hero{position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:20px;overflow:hidden;margin:4px 0 18px;padding:clamp(22px,4vw,38px);border:1px solid rgba(255,155,84,.2);border-radius:22px;background:radial-gradient(ellipse at 82% 15%,rgba(255,155,84,.18),transparent 36%),linear-gradient(120deg,#101c31 0%,#0b1425 62%,#171b2a 100%)}
+.players-hero:after{content:"NBA";position:absolute;right:7%;bottom:-.34em;color:rgba(255,255,255,.035);font-size:clamp(100px,20vw,220px);font-weight:1000;line-height:1;letter-spacing:-.09em;pointer-events:none}
+.players-hero-copy{position:relative;z-index:1}
+.players-hero .eyebrow{display:flex;align-items:center;gap:9px;margin:0 0 12px;color:#ffb27d;font-size:.67rem;font-weight:900;letter-spacing:.15em}
+.players-live-dot{width:7px;height:7px;border-radius:50%;background:#54d69a;box-shadow:0 0 0 4px rgba(84,214,154,.12)}
+.players-hero h2{margin:0;font-size:clamp(1.65rem,4vw,2.7rem);line-height:1.05;letter-spacing:-.045em}
+.players-hero-copy>p:last-child{margin:11px 0 0;color:#aab7cb;font-size:.9rem}
+.players-refresh{position:relative;z-index:1;flex:none}
+.players-refresh span{font-size:1.15rem;margin-right:5px}
+.players-filter-panel{padding:17px;border:1px solid var(--border);border-radius:17px;background:var(--panel,rgba(255,255,255,.025));box-shadow:0 10px 26px rgba(0,0,0,.1)}
+.players-filter-heading,.players-overview-title,.players-results-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.players-filter-heading{margin-bottom:14px}
+.players-filter-heading>div,.players-overview-title>div,.players-results-heading>div{display:grid;gap:4px}
+.players-filter-heading strong{font-size:.92rem}
+.players-filter-kicker{color:var(--orange);font-size:.61rem;font-weight:900;letter-spacing:.13em}
+.players-filter-hint,.players-ranking-note{color:var(--muted);font-size:.7rem}
+.players-controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.players-controls label{min-width:0}
+.players-controls label.grow{grid-column:span 2}
+.players-controls input,.players-controls select{width:100%;min-width:0}
+.players-overview{margin:24px 0 26px}
+.players-overview-title{margin-bottom:12px}
+.players-overview-title h3,.players-results-heading h3{margin:0;font-size:1.15rem;letter-spacing:-.025em}
+.players-overview-title>span{color:var(--muted);font-size:.7rem}
+.players-summary{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.players-summary>*{min-width:0;border:1px solid var(--border);border-radius:14px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.015));padding:14px}
+.players-results-heading{margin:0 0 12px}
+.players-cards-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px;margin-top:0}
+.players-rank-card{position:relative;gap:12px;padding:15px;border-radius:17px;background:linear-gradient(145deg,rgba(23,35,57,.98),rgba(10,17,30,.99));}
+.players-rank-card-leader{border-color:rgba(255,155,84,.42);background:radial-gradient(ellipse at 95% 0%,rgba(255,155,84,.12),transparent 45%),linear-gradient(145deg,rgba(29,40,60,.99),rgba(10,17,30,.99))}
+.players-rank-number{display:inline-grid;place-items:center;width:25px;height:22px;margin-right:5px;border-radius:7px;background:rgba(255,255,255,.07);color:var(--orange);font:800 .68rem var(--mono)}
+.players-games-pill{padding:4px 7px;border-radius:20px;background:rgba(255,255,255,.055);font-size:.65rem}
+.players-rank-card .nba-player-card-identity{gap:12px}
+.players-rank-card .nba-player-card-identity img,.players-rank-card .nba-player-card-fallback{width:54px;height:54px;border-radius:14px;background:rgba(255,255,255,.07)}
+.players-rank-card .nba-player-card-identity strong{font-size:.94rem}
+.players-rank-card .nba-player-card-identity small{font-size:.68rem}
+.players-open-arrow{display:grid;place-items:center;flex:none;width:27px;height:27px;margin-left:auto;border:1px solid var(--border);border-radius:50%;color:var(--muted);font-size:.8rem}
+.players-rank-card .nba-player-card-stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.players-rank-card .nba-player-card-stats>span{padding:10px 8px;border-radius:11px}
+.players-rank-card .nba-player-card-stats b{font-size:.95rem}
+.players-rank-card .nba-player-card-foot{align-items:center;gap:8px}
+.players-achievement-pills{display:flex;gap:5px}
+.players-achievement-pills>span{padding:4px 7px;border:1px solid var(--border);border-radius:7px;color:var(--muted);font-size:.62rem}
+.players-achievement-pills b{color:var(--text);font:800 .68rem var(--mono)}
+.players-footnote{margin-top:12px}
+@media(max-width:850px){.players-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.players-controls label.grow{grid-column:span 2}.players-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.players-hero{align-items:flex-start;padding:22px 18px;border-radius:17px}.players-hero h2{font-size:1.75rem}.players-hero-copy>p:last-child{max-width:250px;font-size:.78rem}.players-refresh{padding:8px 10px;font-size:.72rem}.players-filter-panel{padding:13px;border-radius:14px}.players-filter-hint{display:none}.players-controls{gap:10px}.players-controls label{font-size:.68rem}.players-overview{margin:20px 0 22px}.players-overview-title>span{max-width:45%;text-align:right;font-size:.62rem}.players-results-heading{align-items:flex-start}.players-ranking-note{max-width:46%;text-align:right;font-size:.62rem}.players-cards-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.players-rank-card{padding:10px;gap:9px;border-radius:13px}.players-rank-card .nba-player-card-identity{gap:7px}.players-rank-card .nba-player-card-identity img,.players-rank-card .nba-player-card-fallback{width:37px;height:37px;border-radius:9px}.players-rank-card .nba-player-card-identity strong{font-size:.72rem}.players-rank-card .nba-player-card-identity small{font-size:.57rem}.players-open-arrow{width:22px;height:22px;font-size:.68rem}.players-rank-card .nba-player-card-stats{gap:4px}.players-rank-card .nba-player-card-stats>span{padding:7px 4px}.players-rank-card .nba-player-card-stats small{font-size:.51rem}.players-rank-card .nba-player-card-stats b{font-size:.72rem}.players-rank-card .nba-player-card-head,.players-rank-card .nba-player-card-foot{font-size:.59rem}.players-achievement-pills{gap:3px}.players-achievement-pills>span{padding:3px 5px;font-size:.55rem}.players-achievement-pills b{font-size:.59rem}}
+@media(max-width:380px){.players-cards-grid{grid-template-columns:1fr}.players-controls{grid-template-columns:1fr 1fr}}
