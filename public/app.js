@@ -25,6 +25,7 @@ const state = {
     mode: "pergame",
     sort: "pra",
     team: "",
+    achievement: "all",
     minGp: 1,
     limit: 25,
     q: "",
@@ -1165,7 +1166,7 @@ async function loadModelComparison(silent = false) {
 async function loadPlayers() {
   const tbody = $("#playersBody");
   const button = $("#playersRefresh");
-  loadingRow(tbody, 9);
+  loadingRow(tbody, 11);
   setBusy(button, true);
   notice($("#playersNotice"), "");
   $("#playersSummary").innerHTML = "";
@@ -1177,6 +1178,7 @@ async function loadPlayers() {
       mode: state.players.mode,
       sort: state.players.sort,
       team: state.players.team,
+      achievement: state.players.achievement,
       min_gp: state.players.minGp,
       limit: state.players.limit,
       q: state.players.q,
@@ -1202,7 +1204,7 @@ async function loadPlayers() {
 
     if (!players.length) {
       $("#playersCards").innerHTML = '<div class="nba-cards-empty">No hay jugadores que cumplan esos filtros.</div>';
-      emptyRow(tbody, 9, "No hay jugadores que cumplan esos filtros.");
+      emptyRow(tbody, 11, "No hay jugadores que cumplan esos filtros.");
       $("#playersNote").textContent = "Prueba a bajar el mínimo de partidos o quitar la búsqueda.";
       return;
     }
@@ -1268,6 +1270,8 @@ async function loadPlayers() {
           <td class="num">${num(player.reb)}</td>
           <td class="num">${num(player.ast)}</td>
           <td class="num"><strong>${num(player.pra)}</strong></td>
+          <td class="num">${num(player.dd_count, 0)}</td>
+          <td class="num">${num(player.td_count, 0)}</td>
         </tr>`;
       })
       .join("");
@@ -1287,7 +1291,7 @@ async function loadPlayers() {
           <span><small>AST</small><b>${num(player.ast)}</b></span>
           <span class="is-highlight"><small>PRA</small><b>${num(player.pra)}</b></span>
         </span>
-        <span class="nba-player-card-foot"><span>MIN ${num(player.min)}</span><span>Ver ficha <i aria-hidden="true">↗</i></span></span>
+        <span class="nba-player-card-foot"><span>DD ${num(player.dd_count, 0)} · TD ${num(player.td_count, 0)}</span><span>MIN ${num(player.min)}</span><span>Ver ficha <i aria-hidden="true">↗</i></span></span>
       </button>`;
     }).join("");
     const rosterNote = data.season === "2025-26" ? "equipos de esa temporada" : "equipos actuales";
@@ -1295,7 +1299,7 @@ async function loadPlayers() {
     $("#playersNote").textContent = `${data.count} jugadores · ${rosterNote} · ordenado por ${sortLabel} · mínimo ${state.players.minGp} partidos.`;
   } catch (error) {
     $("#playersCards").innerHTML = '<div class="nba-cards-empty">No se pudieron cargar los jugadores.</div>';
-    emptyRow(tbody, 9, "No se pudieron cargar los jugadores.");
+    emptyRow(tbody, 11, "No se pudieron cargar los jugadores.");
     notice($("#playersNotice"), error.message, true);
     showToast(error.message);
   } finally {
@@ -2759,6 +2763,10 @@ function bindEvents() {
   });
   bind("#playersTeam", "change", (event) => {
     state.players.team = event.target.value;
+    loadPlayers();
+  });
+  bind("#playersAchievement", "change", (event) => {
+    state.players.achievement = event.target.value;
     loadPlayers();
   });
   bind("#playersMinGp", "change", (event) => {
