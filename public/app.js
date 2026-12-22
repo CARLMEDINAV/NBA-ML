@@ -110,6 +110,20 @@ function availabilityHtml(availability) {
   return `<span class="injury-adjust-badge" title="${esc(availability.note || "")}">Ajuste por bajas</span><span class="injury-adjust-text">${esc(text)}</span>`;
 }
 
+function winnerRecommendationHtml(game) {
+  if (game.home_win_probability === null || game.home_win_probability === undefined) return "";
+  const homeProbability = Number(game.home_win_probability);
+  if (!Number.isFinite(homeProbability) || homeProbability < 0 || homeProbability > 1) return "";
+  const awayProbability = 1 - homeProbability;
+  const difference = Math.abs(homeProbability - awayProbability) * 100;
+  if (difference >= 15) return "";
+  return `<div class="winner-signal winner-signal-closed">
+    <strong>NO RECOMENDABLE</strong>
+    <span>PARTIDO CERRADO</span>
+    <small>Diferencia entre probabilidades: ${difference.toFixed(1)} puntos porcentuales · umbral 15%</small>
+  </div>`;
+}
+
 function winProbabilityCell(game) {
   const homeProbability = Number(game.home_win_probability);
   if (!Number.isFinite(homeProbability)) return "—";
@@ -126,7 +140,7 @@ function winProbabilityCell(game) {
   return `<div class="win-probability-cell">
     <span class="win-prob-away"><small>VISITANTE</small><strong>${pct(awayProbability)}</strong>${baseLines(baseAway)}</span>
     <span class="win-prob-home"><small>LOCAL</small><strong>${pct(homeProbability)}</strong>${baseLines(adjusted ? base : null)}</span>
-  </div>`;
+  </div>${winnerRecommendationHtml(game)}`;
 }
 
 
@@ -565,7 +579,7 @@ function upcomingCard(game) {
   return '<article class="upcoming-game-card signal-' + tone + '"><div class="upcoming-card-top"><span>' + esc(shortDate(chileGameDate(game.date, game.time_et))) + ' · ' + esc(chileGameTime(game.date, game.time_et) || "Hora por confirmar") + '</span><span class="pill ' + (tone === "over" ? "pill-over" : tone === "under" ? "pill-under" : "pill-neutral") + '">' + esc(side || "NEUTRAL") + '</span></div>' +
     '<div class="upcoming-matchup"><div class="upcoming-team">' + upcomingTeamLogo(game.away) + '<strong>' + esc(game.away || "Visitante") + '</strong><small>VISITANTE</small></div><span class="upcoming-at">@</span><div class="upcoming-team">' + upcomingTeamLogo(game.home) + '<strong>' + esc(game.home || "Local") + '</strong><small>LOCAL</small></div></div>' +
     '<div class="upcoming-total"><span>' + (game.availability?.total_adjusted ? "Total ajustado por bajas" : "Total proyectado") + '</span><strong>' + num(game.predicted_total) + '</strong>' + (game.availability?.total_adjusted ? '<small class="win-prob-base">base ' + num(game.base_predicted_total) + '</small>' : '') + '</div><div class="upcoming-card-stats"><div><small>IC 80%</small><strong>' + num(game.interval_low,0) + "–" + num(game.interval_high,0) + '</strong></div><div><small>P(over)</small><strong>' + pct(game.probability_over) + '</strong></div><div><small>Hándicap</small><strong>' + esc(game.model_handicap || "—") + '</strong></div></div>' +
-    '<div class="upcoming-probability"><div><span>Probabilidad OVER</span><b>' + (probability === null ? "—" : width + "%") + '</b></div><div class="upcoming-probability-track"><i style="width:' + width + '%"></i></div></div></article>';
+    '<div class="upcoming-probability"><div><span>Probabilidad OVER</span><b>' + (probability === null ? "—" : width + "%") + '</b></div><div class="upcoming-probability-track"><i style="width:' + width + '%"></i></div></div>' + winnerRecommendationHtml(game) + '</article>';
 }
 function setUpcomingView(view, persist) {
   const selected = "cards";
