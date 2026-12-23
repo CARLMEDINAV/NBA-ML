@@ -3703,6 +3703,46 @@ def teammate_absence_impact(
     })
 
 
+@app.get("/api/team-defense-ranking")
+def team_defense_ranking(season: str = "2026-27") -> JSONResponse:
+    """Clasifica la dificultad ofensiva del rival usando rating defensivo histórico."""
+    path = ARTIFACTS / "team_games_recent.csv"
+    if not path.exists():
+        return _ok({"available": False, "teams": [], "reason": "No está disponible el historial defensivo de equipos."})
+    games = pd.read_csv(path)
+    required = {"team_abbreviation", "season", "def_rtg"}
+    if not required.issubset(games.columns):
+        return _ok({"available": False, "teams": [], "reason": "El historial no contiene las columnas necesarias para calcular DEF RTG."})
+    games["def_rtg"] = pd.to_numeric(games["def_rtg"], errors="coerce")
+    games = games.dropna(subset=["def_rtg"])
+    selected = games[games["season"].astype(str).eq(str(season))].copy()
+    if selected.empty:
+        available_seasons = sorted(games["season"].dropna().astype(str).unique())
+        if not available_seasons:
+            return _ok({"available": False, "teams": [], "reason": "No hay datos defensivos disponibles."})
+        season = available_seasons[-1]
+        selected = games[games["season"].astype(str).eq(season)].copy()
+    ranking = (
+        selected.groupby("team_abbreviation", as_index=False)
+        .agg(def_rating=("def_rtg", "mean"), games=("game_id", "nunique"))
+        .query("games >= 3")
+        .sort_values("def_rating", ascending=True)
+        .reset_index(drop=True)
+    )
+    ranking["rank"] = ranking.index + 1
+    return _ok({
+        "available": not ranking.empty,
+        "season": str(season),
+        "metric_label": "DEF RTG promedio (menor = defensa más fuerte)",
+        "teams": [
+            {"rank": int(row.rank), "team": str(row.team_abbreviation),
+             "def_rating": _rounded(float(row.def_rating), 1), "games": int(row.games)}
+            for row in ranking.itertuples(index=False)
+        ],
+        "reason": None if not ranking.empty else "No hay suficientes partidos por equipo para construir el ranking.",
+    })
+
+
 @app.get("/api/injuries")
 def injuries(
     team: str | None = None,
