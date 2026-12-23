@@ -144,17 +144,17 @@
     panel.id = "liBeneficiaries"; panel.className = "li-beneficiaries";
     panel.innerHTML = `<div class="li-beneficiary-head"><div><p class="eyebrow">INJURY IMPACT</p><h3>¿Quién se beneficia de la ausencia?</h3><p class="muted">Compara el rendimiento real de cada compañero cuando el jugador participa y cuando no juega.</p></div></div>
       <div class="li-beneficiary-controls">
-        <label>Modo<select id="liBeneficiaryMode"><option value="auto">Automático · todas las bajas OUT</option><option value="manual">Manual · elegir jugador</option></select></label>
+        <label>Modo<select id="liBeneficiaryMode"><option value="auto">Automático · bajas OUT del equipo</option><option value="manual">Manual · elegir jugador</option></select></label>
         <label>Equipo<select id="liBeneficiaryTeam"><option value="home">Local</option><option value="away">Visitante</option></select></label>
         <label>Jugador<select id="liBeneficiaryPlayer"></select></label>
         <button type="button" class="btn btn-primary" id="liBeneficiaryRun">Analizar beneficiados</button>
-      </div><p class="li-beneficiary-hint" id="liBeneficiaryHint">El modo automático analiza las bajas confirmadas OUT de ambos equipos.</p>
+      </div><p class="li-beneficiary-hint" id="liBeneficiaryHint">El modo automático analiza únicamente las bajas OUT del equipo seleccionado.</p>
       <div id="liBeneficiaryResult" aria-live="polite"><p class="muted">Carga los rosters para comenzar el análisis.</p></div>`;
     $("#liResult").insertAdjacentElement("afterend", panel);
     $("#liBeneficiaryMode").addEventListener("change", () => {
       const manual = $("#liBeneficiaryMode").value === "manual";
-      $("#liBeneficiaryTeam").disabled = !manual; $("#liBeneficiaryPlayer").disabled = !manual;
-      $("#liBeneficiaryHint").textContent = manual ? "Selecciona cualquier jugador y analiza el escenario como si estuviera ausente." : "Se analizarán todas las bajas confirmadas OUT de ambos equipos.";
+      $("#liBeneficiaryPlayer").disabled = !manual;
+      $("#liBeneficiaryHint").textContent = manual ? "Selecciona un jugador del equipo elegido y analiza el escenario como si estuviera ausente." : "Se analizarán únicamente las bajas confirmadas OUT del equipo seleccionado.";
     });
     $("#liBeneficiaryTeam").addEventListener("change", refreshBeneficiaryPlayers);
     $("#liBeneficiaryRun").addEventListener("click", () => analyzeBeneficiaries().catch(error => {
@@ -182,10 +182,10 @@
     ensureBeneficiaryPanel();
     const button = $("#liBeneficiaryRun"), host = $("#liBeneficiaryResult"), mode = $("#liBeneficiaryMode").value;
     let targets = [];
+    const side = $("#liBeneficiaryTeam").value;
     if (mode === "auto") {
-      for (const side of ["home","away"]) for (const player of state[side]) if (player.availabilityStatus === "OUT" || player.out) targets.push({team:teamName(side),player});
+      for (const player of state[side]) if (player.availabilityStatus === "OUT" || player.out) targets.push({team:teamName(side),player});
     } else {
-      const side = $("#liBeneficiaryTeam").value;
       const player = state[side].find(p => String(p.player_id) === String($("#liBeneficiaryPlayer").value));
       if (player) targets.push({team:teamName(side),player});
     }
