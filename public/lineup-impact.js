@@ -2,6 +2,7 @@
   const $ = (s) => document.querySelector(s);
   const teams = ["ATL","BOS","BKN","CHA","CHI","CLE","DAL","DEN","DET","GSW","HOU","IND","LAC","LAL","MEM","MIA","MIL","MIN","NOP","NYK","OKC","ORL","PHI","PHX","POR","SAC","SAS","TOR","UTA","WAS"];
   const state = { home: [], away: [] };
+  let beneficiaryReports = [];
   const teamName = (side) => side === "home" ? $("#liHome").value : $("#liAway").value;
   const fmt = (n) => Number(n || 0).toFixed(1);
   const safe = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -148,7 +149,7 @@
         <label>Equipo<select id="liBeneficiaryTeam"><option value="home">Local</option><option value="away">Visitante</option></select></label>
         <label>Jugador<select id="liBeneficiaryPlayer"></select></label>
         <button type="button" class="btn btn-primary" id="liBeneficiaryRun">Analizar beneficiados</button>
-      </div><p class="li-beneficiary-hint" id="liBeneficiaryHint">El modo automático analiza únicamente las bajas OUT del equipo seleccionado.</p>
+      </div><label class="li-beneficiary-search">Buscar jugador en el informe<input id="liBeneficiarySearch" type="search" placeholder="Ej. Brandin Podziemski o Yaxel Lendeborg" autocomplete="off"></label><p class="li-beneficiary-hint" id="liBeneficiaryHint">El modo automático analiza únicamente las bajas OUT del equipo seleccionado.</p>
       <div id="liBeneficiaryResult" aria-live="polite"><p class="muted">Carga los rosters para comenzar el análisis.</p></div>`;
     $("#liResult").insertAdjacentElement("afterend", panel);
     $("#liBeneficiaryMode").addEventListener("change", () => {
@@ -157,6 +158,7 @@
       $("#liBeneficiaryHint").textContent = manual ? "Selecciona un jugador del equipo elegido y analiza el escenario como si estuviera ausente." : "Se analizarán únicamente las bajas confirmadas OUT del equipo seleccionado.";
     });
     $("#liBeneficiaryTeam").addEventListener("change", refreshBeneficiaryPlayers);
+    $("#liBeneficiarySearch").addEventListener("input", renderBeneficiaryReports);
     $("#liBeneficiaryRun").addEventListener("click", () => analyzeBeneficiaries().catch(error => {
       $("#liBeneficiaryResult").innerHTML = '<p class="li-beneficiary-error">' + safe(error.message) + '</p>';
     }));
@@ -167,16 +169,31 @@
     if (!select) return;
     select.innerHTML = (state[team] || []).map(p => '<option value="' + safe(p.player_id) + '">' + safe(p.name) + (p.availabilityStatus === "OUT" ? " · OUT" : "") + '</option>').join("");
   }
-  function beneficiaryCard(report) {
-    const data = report.data;
-    if (!data || !data.available || !data.teammates?.length) return '<article class="li-beneficiary-card"><h4>' + safe(report.team) + ' · ' + safe(report.player.name) + '</h4><p class="muted">' + safe(data?.reason || "No hay muestra histórica suficiente.") + '</p></article>';
-    const ranked = [...data.teammates].sort((a,b) => Number(b.delta_pra ?? 0) - Number(a.delta_pra ?? 0));
-    const rows = ranked.slice(0,5).map((p,index) => {
+  function beneficiaryRows(players) {
+    return players.map((p,index) => {
       const d = key => p["delta_"+key] == null ? "—" : (Number(p["delta_"+key]) >= 0 ? "+" : "") + fmt(p["delta_"+key]);
       const pra = p.delta_pra ?? ((p.delta_pts||0)+(p.delta_reb||0)+(p.delta_ast||0));
       return '<div class="li-beneficiary-row"><div class="li-beneficiary-rank">' + (index+1) + '</div><div class="li-beneficiary-player"><b>' + safe(p.name) + '</b><small>' + p.without_star.games + ' partidos sin el jugador · ' + p.with_star.games + ' con él</small></div><div class="li-beneficiary-stats"><b class="' + (pra>0?'positive':pra<0?'negative':'') + '">' + (pra>=0?'+':'') + fmt(pra) + ' PRA</b><small>' + d("pts") + ' PTS · ' + d("reb") + ' REB · ' + d("ast") + ' AST</small><small>' + d("min") + ' MIN</small></div></div>';
     }).join("");
-    return '<article class="li-beneficiary-card"><div class="li-beneficiary-card-head"><h4>' + safe(report.team) + ' · ' + safe(report.player.name) + ' OUT</h4><span>' + data.games_without + ' partidos sin · ' + data.games_with + ' con</span></div><p class="muted">Ranking por aumento observado de PRA. Muestra: últimos ' + data.window + ' partidos del equipo.</p>' + rows + '<p class="li-beneficiary-note">' + safe(data.note || "") + '</p></article>';
+  }
+  function beneficiaryCard(report) {
+    const data = report.data;
+    if (!data || !data.available || !data.teammates?.length) return '<article class="li-beneficiary-card"><h4>' + safe(report.team) + ' · ' + safe(report.player.name) + '</h4><p class="muted">' + safe(data?.reason || "No hay muestra histórica suficiente.") + '</p></article>';
+    const ranked = [...data.teammates].filter(p => p.delta_pra != null).sort((a,b) => Number(b.delta_pra) - Number(a.delta_pra));
+    const positives = ranked.filter(p => Number(p.delta_pra) > 0).slice(0,5);
+    const negatives = [...ranked].filter(p => Number(p.delta_pra) < 0).sort((a,b) => Number(a.delta_pra) - Number(b.delta_pra)).slice(0,5);
+    const query = ($("#liBeneficiarySearch")?.value || "").trim().toLocaleLowerCase();
+    const matches = query ? data.teammates.filter(p => String(p.name || "").toLocaleLowerCase().includes(query)) : [];
+    const individual = query ? '<section class="li-beneficiary-individual"><h5>Resultado de búsqueda</h5>' + (matches.length ? beneficiaryRows(matches) : '<p class="muted">No se encontró ese jugador en la muestra histórica disponible.</p>') + '</section>' : '';
+    return '<article class="li-beneficiary-card"><div class="li-beneficiary-card-head"><h4>' + safe(report.team) + ' · ' + safe(report.player.name) + ' OUT</h4><span>' + data.games_without + ' partidos sin · ' + data.games_with + ' con</span></div><p class="muted">Cambios observados en promedios por partido. Muestra: últimos ' + data.window + ' partidos del equipo.</p>' +
+      individual +
+      '<section class="li-beneficiary-group"><h5>Más beneficiados</h5>' + (positives.length ? beneficiaryRows(positives) : '<p class="muted">No aparecen aumentos positivos de PRA con muestra suficiente.</p>') + '</section>' +
+      '<section class="li-beneficiary-group"><h5>Más perjudicados</h5>' + (negatives.length ? beneficiaryRows(negatives) : '<p class="muted">No aparecen caídas negativas de PRA con muestra suficiente.</p>') + '</section>' +
+      '<p class="li-beneficiary-note">' + safe(data.note || "") + '</p></article>';
+  }
+  function renderBeneficiaryReports() {
+    const host = $("#liBeneficiaryResult");
+    if (host && beneficiaryReports.length) host.innerHTML = beneficiaryReports.map(beneficiaryCard).join("");
   }
   async function analyzeBeneficiaries() {
     ensureBeneficiaryPanel();
@@ -197,7 +214,8 @@
         const data = await response.json(); if (!response.ok) throw new Error(data.detail || "No se pudo consultar el historial");
         return {...target,data};
       }));
-      host.innerHTML = reports.map(beneficiaryCard).join("");
+      beneficiaryReports = reports;
+      renderBeneficiaryReports();
     } finally { button.disabled = false; button.textContent = "Analizar beneficiados"; }
   }
 
