@@ -150,7 +150,7 @@
         <label>Jugador<select id="liBeneficiaryPlayer"></select></label>
         <button type="button" class="btn btn-primary" id="liBeneficiaryRun">Analizar beneficiados</button>
       </div><label class="li-beneficiary-search">Buscar jugador en el informe<input id="liBeneficiarySearch" type="search" placeholder="Ej. Brandin Podziemski o Yaxel Lendeborg" autocomplete="off"></label><p class="li-beneficiary-hint" id="liBeneficiaryHint">El modo automático analiza únicamente las bajas OUT del equipo seleccionado.</p>
-      <div id="liBeneficiaryResult" aria-live="polite"><p class="muted">Carga los rosters para comenzar el análisis.</p></div>`;
+      <div id="liBeneficiaryResult" aria-live="polite"><p class="muted">Carga los rosters para comenzar el análisis.</p></div><section class="li-team-difficulty"><div class="li-beneficiary-card-head"><h4>Dificultad defensiva NBA</h4><button type="button" id="liDefenseRankingLoad" class="btn btn-secondary">Ver ranking 1–30</button></div><p class="muted">1 = más difícil para anotar; 30 = más favorable para los rivales.</p><div id="liDefenseRankingResult" aria-live="polite"></div></section>`;
     $("#liResult").insertAdjacentElement("afterend", panel);
     $("#liBeneficiaryMode").addEventListener("change", () => {
       const manual = $("#liBeneficiaryMode").value === "manual";
@@ -159,6 +159,9 @@
     });
     $("#liBeneficiaryTeam").addEventListener("change", refreshBeneficiaryPlayers);
     $("#liBeneficiarySearch").addEventListener("input", renderBeneficiaryReports);
+    $("#liDefenseRankingLoad").addEventListener("click", () => loadDefenseRanking().catch(error => {
+      $("#liDefenseRankingResult").innerHTML = '<p class="li-beneficiary-error">' + safe(error.message) + '</p>';
+    }));
     $("#liBeneficiaryRun").addEventListener("click", () => analyzeBeneficiaries().catch(error => {
       $("#liBeneficiaryResult").innerHTML = '<p class="li-beneficiary-error">' + safe(error.message) + '</p>';
     }));
@@ -173,7 +176,7 @@
     return players.map((p,index) => {
       const d = key => p["delta_"+key] == null ? "—" : (Number(p["delta_"+key]) >= 0 ? "+" : "") + fmt(p["delta_"+key]);
       const pra = p.delta_pra ?? ((p.delta_pts||0)+(p.delta_reb||0)+(p.delta_ast||0));
-      return '<div class="li-beneficiary-row"><div class="li-beneficiary-rank">' + (index+1) + '</div><div class="li-beneficiary-player"><b>' + safe(p.name) + '</b><small>' + p.without_star.games + ' partidos sin el jugador · ' + p.with_star.games + ' con él</small></div><div class="li-beneficiary-stats"><b class="' + (pra>0?'positive':pra<0?'negative':'') + '">' + (pra>=0?'+':'') + fmt(pra) + ' PRA</b><small>' + d("pts") + ' PTS · ' + d("reb") + ' REB · ' + d("ast") + ' AST</small><small>' + d("min") + ' MIN</small></div></div>';
+      return '<div class="li-beneficiary-row"><div class="li-beneficiary-rank">' + (index+1) + '</div><div class="li-beneficiary-player"><b>' + safe(p.name) + '</b><small>Puntos: <b>' + fmt(p.with_star.pts ?? 0) + '</b> con él · <b>' + fmt(p.without_star.pts ?? 0) + '</b> sin él</small><small>' + p.with_star.games + ' partidos con él · ' + p.without_star.games + ' sin él</small></div><div class="li-beneficiary-stats"><b class="' + (pra>0?'positive':pra<0?'negative':'') + '">' + (pra>=0?'+':'') + fmt(pra) + ' PRA</b><small>' + d("pts") + ' PTS · ' + d("reb") + ' REB · ' + d("ast") + ' AST</small><small>' + d("min") + ' MIN</small></div></div>';
     }).join("");
   }
   function beneficiaryCard(report) {
@@ -194,6 +197,19 @@
   function renderBeneficiaryReports() {
     const host = $("#liBeneficiaryResult");
     if (host && beneficiaryReports.length) host.innerHTML = beneficiaryReports.map(beneficiaryCard).join("");
+  }
+  async function loadDefenseRanking() {
+    const host = $("#liDefenseRankingResult"), button = $("#liDefenseRankingLoad");
+    button.disabled = true; button.textContent = "Cargando…";
+    try {
+      const response = await fetch("/api/team-defense-ranking?season=2026-27");
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.detail || "No se pudo cargar el ranking");
+      if (!data.teams?.length) { host.innerHTML = '<p class="muted">' + safe(data.reason || "Sin datos defensivos disponibles.") + '</p>'; return; }
+      host.innerHTML = '<p class="li-beneficiary-note">Temporada: ' + safe(data.season) + ' · Rating defensivo promedio</p>' + data.teams.map(team =>
+        '<div class="li-defense-row"><span class="li-beneficiary-rank">' + team.rank + '</span><b>' + safe(team.team) + '</b><span>' + fmt(team.def_rating) + ' DEF RTG</span><small>' + (team.rank <= 10 ? 'Difícil' : team.rank >= 21 ? 'Favorable' : 'Intermedio') + '</small></div>'
+      ).join("");
+    } finally { button.disabled = false; button.textContent = "Actualizar ranking"; }
   }
   async function analyzeBeneficiaries() {
     ensureBeneficiaryPanel();
