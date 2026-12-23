@@ -3679,7 +3679,11 @@ def teammate_absence_impact(
             "with_star": with_stats,
             "partial_star": partial_stats,
             "without_star": without_stats,
-            "delta_pts": _rounded(without_stats["pts"] - with_stats["pts"], 1),
+            "delta_pts": _rounded(without_stats["pts"] - with_stats["pts"], 1) if without_stats["pts"] is not None and with_stats["pts"] is not None else None,
+            "delta_reb": _rounded(without_stats["reb"] - with_stats["reb"], 1) if without_stats["reb"] is not None and with_stats["reb"] is not None else None,
+            "delta_ast": _rounded(without_stats["ast"] - with_stats["ast"], 1) if without_stats["ast"] is not None and with_stats["ast"] is not None else None,
+            "delta_pra": _rounded((without_stats["pts"] + without_stats["reb"] + without_stats["ast"]) - (with_stats["pts"] + with_stats["reb"] + with_stats["ast"]), 1) if all(value is not None for value in (without_stats["pts"], without_stats["reb"], without_stats["ast"], with_stats["pts"], with_stats["reb"], with_stats["ast"])) else None,
+            "delta_fga": _rounded(without_stats["fga"] - with_stats["fga"], 1) if without_stats["fga"] is not None and with_stats["fga"] is not None else None,
             "delta_min": _rounded(without_stats["min"] - with_stats["min"], 1),
             "delta_usage": _rounded(without_stats["usage"] - with_stats["usage"], 3),
         })
