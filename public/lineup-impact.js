@@ -79,6 +79,7 @@
       } else item.out=input.checked;
       renderTeam(side);
     }));
+    refreshBeneficiaryPlayers();
   }
   async function loadTeam(side) {
     const button = $(side === "home" ? "#liLoadHome" : "#liLoadAway");
@@ -136,6 +137,70 @@
       <div class="li-team-impact">${renderTeamImpact(d.teams.home)}${renderTeamImpact(d.teams.away)}</div>
       <p class="li-method">${safe(d.methodology)}</p>`;
   }
+
+  function ensureBeneficiaryPanel() {
+    if ($("#liBeneficiaries")) return;
+    const panel = document.createElement("section");
+    panel.id = "liBeneficiaries"; panel.className = "li-beneficiaries";
+    panel.innerHTML = `<div class="li-beneficiary-head"><div><p class="eyebrow">INJURY IMPACT</p><h3>¿Quién se beneficia de la ausencia?</h3><p class="muted">Compara el rendimiento real de cada compañero cuando el jugador participa y cuando no juega.</p></div></div>
+      <div class="li-beneficiary-controls">
+        <label>Modo<select id="liBeneficiaryMode"><option value="auto">Automático · todas las bajas OUT</option><option value="manual">Manual · elegir jugador</option></select></label>
+        <label>Equipo<select id="liBeneficiaryTeam"><option value="home">Local</option><option value="away">Visitante</option></select></label>
+        <label>Jugador<select id="liBeneficiaryPlayer"></select></label>
+        <button type="button" class="btn btn-primary" id="liBeneficiaryRun">Analizar beneficiados</button>
+      </div><p class="li-beneficiary-hint" id="liBeneficiaryHint">El modo automático analiza las bajas confirmadas OUT de ambos equipos.</p>
+      <div id="liBeneficiaryResult" aria-live="polite"><p class="muted">Carga los rosters para comenzar el análisis.</p></div>`;
+    $("#liResult").insertAdjacentElement("afterend", panel);
+    $("#liBeneficiaryMode").addEventListener("change", () => {
+      const manual = $("#liBeneficiaryMode").value === "manual";
+      $("#liBeneficiaryTeam").disabled = !manual; $("#liBeneficiaryPlayer").disabled = !manual;
+      $("#liBeneficiaryHint").textContent = manual ? "Selecciona cualquier jugador y analiza el escenario como si estuviera ausente." : "Se analizarán todas las bajas confirmadas OUT de ambos equipos.";
+    });
+    $("#liBeneficiaryTeam").addEventListener("change", refreshBeneficiaryPlayers);
+    $("#liBeneficiaryRun").addEventListener("click", () => analyzeBeneficiaries().catch(error => {
+      $("#liBeneficiaryResult").innerHTML = '<p class="li-beneficiary-error">' + safe(error.message) + '</p>';
+    }));
+    refreshBeneficiaryPlayers();
+  }
+  function refreshBeneficiaryPlayers() {
+    const team = $("#liBeneficiaryTeam")?.value || "home", select = $("#liBeneficiaryPlayer");
+    if (!select) return;
+    select.innerHTML = (state[team] || []).map(p => '<option value="' + safe(p.player_id) + '">' + safe(p.name) + (p.availabilityStatus === "OUT" ? " · OUT" : "") + '</option>').join("");
+  }
+  function beneficiaryCard(report) {
+    const data = report.data;
+    if (!data || !data.available || !data.teammates?.length) return '<article class="li-beneficiary-card"><h4>' + safe(report.team) + ' · ' + safe(report.player.name) + '</h4><p class="muted">' + safe(data?.reason || "No hay muestra histórica suficiente.") + '</p></article>';
+    const ranked = [...data.teammates].sort((a,b) => Number(b.delta_pra ?? 0) - Number(a.delta_pra ?? 0));
+    const rows = ranked.slice(0,5).map((p,index) => {
+      const d = key => p["delta_"+key] == null ? "—" : (Number(p["delta_"+key]) >= 0 ? "+" : "") + fmt(p["delta_"+key]);
+      const pra = p.delta_pra ?? ((p.delta_pts||0)+(p.delta_reb||0)+(p.delta_ast||0));
+      return '<div class="li-beneficiary-row"><div class="li-beneficiary-rank">' + (index+1) + '</div><div class="li-beneficiary-player"><b>' + safe(p.name) + '</b><small>' + p.without_star.games + ' partidos sin el jugador · ' + p.with_star.games + ' con él</small></div><div class="li-beneficiary-stats"><b class="' + (pra>0?'positive':pra<0?'negative':'') + '">' + (pra>=0?'+':'') + fmt(pra) + ' PRA</b><small>' + d("pts") + ' PTS · ' + d("reb") + ' REB · ' + d("ast") + ' AST</small><small>' + d("min") + ' MIN</small></div></div>';
+    }).join("");
+    return '<article class="li-beneficiary-card"><div class="li-beneficiary-card-head"><h4>' + safe(report.team) + ' · ' + safe(report.player.name) + ' OUT</h4><span>' + data.games_without + ' partidos sin · ' + data.games_with + ' con</span></div><p class="muted">Ranking por aumento observado de PRA. Muestra: últimos ' + data.window + ' partidos del equipo.</p>' + rows + '<p class="li-beneficiary-note">' + safe(data.note || "") + '</p></article>';
+  }
+  async function analyzeBeneficiaries() {
+    ensureBeneficiaryPanel();
+    const button = $("#liBeneficiaryRun"), host = $("#liBeneficiaryResult"), mode = $("#liBeneficiaryMode").value;
+    let targets = [];
+    if (mode === "auto") {
+      for (const side of ["home","away"]) for (const player of state[side]) if (player.availabilityStatus === "OUT" || player.out) targets.push({team:teamName(side),player});
+    } else {
+      const side = $("#liBeneficiaryTeam").value;
+      const player = state[side].find(p => String(p.player_id) === String($("#liBeneficiaryPlayer").value));
+      if (player) targets.push({team:teamName(side),player});
+    }
+    if (!targets.length) { host.innerHTML = '<p class="muted">No hay jugadores OUT confirmados. Cambia al modo manual para analizar una ausencia hipotética.</p>'; return; }
+    button.disabled = true; button.textContent = "Analizando…"; host.innerHTML = '<p class="muted">Consultando historial de compañeros…</p>';
+    try {
+      const reports = await Promise.all(targets.map(async target => {
+        const response = await fetch("/api/teammate-absence-impact?" + new URLSearchParams({team:target.team,player_id:String(target.player.player_id),season:"2026-27",window:"20"}));
+        const data = await response.json(); if (!response.ok) throw new Error(data.detail || "No se pudo consultar el historial");
+        return {...target,data};
+      }));
+      host.innerHTML = reports.map(beneficiaryCard).join("");
+    } finally { button.disabled = false; button.textContent = "Analizar beneficiados"; }
+  }
+
   function init() {
     const options=teams.map(t=>'<option value="'+t+'">'+t+'</option>').join("");
     $("#liHome").innerHTML=options;$("#liAway").innerHTML=options;
@@ -146,6 +211,7 @@
     $("#liLoadHome").addEventListener("click",()=>loadTeam("home"));
     $("#liLoadAway").addEventListener("click",()=>loadTeam("away"));
     $("#liRun").addEventListener("click",()=>simulate().catch(e=>{$("#liNotice").textContent=e.message;$("#liNotice").hidden=false;}));
+    ensureBeneficiaryPanel();
     loadTeam("home");loadTeam("away");
   }
   document.addEventListener("DOMContentLoaded",()=>{if($("#lineupImpactView"))init();});
