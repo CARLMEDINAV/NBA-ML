@@ -79,6 +79,7 @@
       } else item.out=input.checked;
       renderTeam(side);
     }));
+    refreshBeneficiaryPlayers();
   }
   async function loadTeam(side) {
     const button = $(side === "home" ? "#liLoadHome" : "#liLoadAway");
