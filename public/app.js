@@ -2691,9 +2691,11 @@ function activateTab(name) {
   if (name === "model-comparison") loadModelComparison(state.loaded.comparison);
   if (name === "comparison") loadModelComparison(state.loaded.comparison);
   if (name === "players" && !state.loaded.players) loadPlayers();
-  if (name === "players") window.dispatchEvent(new CustomEvent("injuries:activate"));
   if (name === "props" && !state.loaded.props) loadProps();
   if (name === "teams") loadTeamImpactPlayers();
+  if (name === "injuries") {
+    window.dispatchEvent(new CustomEvent("injuries:activate"));
+  }
   if (name === "betbuilder") {
     window.dispatchEvent(new CustomEvent("betbuilder:activate"));
   }
@@ -3003,12 +3005,11 @@ function bindEvents() {
   $("#pdInjuriesLink")?.addEventListener("click", () => {
     const team = state.detail.data?.player?.team;
     closePlayerDetail();
-    activateTab("players");
+    activateTab("injuries");
     if (team) {
       window.dispatchEvent(
         new CustomEvent("injuries:focus", { detail: { team } })
       );
-      $("#playersInjuries")?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   });
 
