@@ -1299,11 +1299,13 @@ def test_historical_absence_adjustment_uses_teammate_with_without_sample():
                 "player_id": 99, "game_id": game_id, "team": "BOS",
                 "season": "2026-27", "pts": 20, "reb": 5, "ast": 5, "min": 34,
             })
-        rows.append({
-            "player_id": 1, "game_id": game_id, "team": "BOS",
-            "season": "2026-27", "pts": 10 if index < 3 else 15,
-            "reb": 4, "ast": 3, "min": 30,
-        })
+        for teammate_id in range(1, 9):
+            rows.append({
+                "player_id": teammate_id, "game_id": game_id, "team": "BOS",
+                "season": "2026-27",
+                "pts": (10 if index < 3 else 15) if teammate_id == 1 else 6,
+                "reb": 4, "ast": 3, "min": 30,
+            })
 
     result = app_module._historical_absence_prop_adjustments(
         "BOS", 99, pd.DataFrame(rows), team_games, "2026-27"
