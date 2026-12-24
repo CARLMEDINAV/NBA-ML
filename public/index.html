@@ -60,8 +60,8 @@
       <button class="tab" role="tab" id="tab-btn-betbuilder" aria-selected="false" aria-controls="tab-betbuilder" data-tab="betbuilder">Bet Builder <span class="tab-count" id="bbTabCount" hidden>0</span></button>
       <button class="tab" role="tab" id="tab-btn-analysis" aria-selected="false" aria-controls="tab-analysis" data-tab="analysis">Análisis</button>
       <button class="tab" role="tab" id="tab-btn-results" aria-selected="false" aria-controls="tab-results" data-tab="results">Resultados</button>
-      <button class="tab" role="tab" id="tab-btn-players" aria-selected="false" aria-controls="tab-players" data-tab="players">Jugadores <span class="tab-count" id="injuriesTabCount" hidden>0</span></button>
-      
+      <button class="tab" role="tab" id="tab-btn-players" aria-selected="false" aria-controls="tab-players" data-tab="players">Jugadores</button>
+      <button class="tab" role="tab" id="tab-btn-injuries" aria-selected="false" aria-controls="tab-injuries" data-tab="injuries">Lesiones <span class="tab-count" id="injuriesTabCount" hidden>0</span></button>
       <button class="tab" role="tab" id="tab-btn-props" aria-selected="false" aria-controls="tab-props" data-tab="props">Props</button>
       <button class="tab" role="tab" id="tab-btn-teams" aria-selected="false" aria-controls="tab-teams" data-tab="teams">Equipos</button>
       <button class="tab" role="tab" id="tab-btn-rankings" aria-selected="false" aria-controls="tab-rankings" data-tab="rankings">Rankings</button>
@@ -270,58 +270,6 @@
           <button class="btn btn-ghost players-refresh" type="button" id="playersRefresh"><span aria-hidden="true">↻</span> Actualizar</button>
         </div>
 
-      <section id="playersInjuries" class="players-injuries-panel" aria-labelledby="playersInjuriesTitle">
-        <div class="section-head">
-          <div>
-            <p class="eyebrow">Disponibilidad</p>
-            <h3 id="playersInjuriesTitle">Disponibilidad y bajas</h3>
-            <p class="muted">Parte de ESPN con el estado de cada jugador. Revisa las bajas y su impacto antes de analizar el rendimiento de sus compañeros.</p>
-          </div>
-          <button class="btn btn-ghost" type="button" id="injuriesRefresh">Actualizar</button>
-        </div>
-        <div class="controls-row">
-          <label>Equipo
-            <select id="injuriesTeam"><option value="">Todos</option></select>
-          </label>
-          <label>Estado
-            <select id="injuriesStatus">
-              <option value="">Todos</option>
-              <option value="Out">Bajas</option>
-              <option value="Day-To-Day">Día a día</option>
-              <option value="Doubtful">Duda alta</option>
-              <option value="Questionable">Duda</option>
-              <option value="Probable">Probable</option>
-            </select>
-          </label>
-          <label class="grow">Buscar
-            <input id="injuriesSearch" type="search" placeholder="Jugador, equipo o nota" autocomplete="off" spellcheck="false">
-          </label>
-          <label class="injury-check">
-            <input id="injuriesOnlyAffected" type="checkbox" checked>
-            Solo equipos con bajas
-          </label>
-          <span class="control-note" id="injuriesRange"></span>
-        </div>
-        <div id="injuriesNotice" class="notice" role="status" hidden></div>
-        <div class="summary-grid" id="injuriesSummary" aria-busy="true" aria-live="polite">
-          <div class="summary-card summary-skeleton" aria-hidden="true">
-            <span class="k">Lesiones</span><span class="v">—</span><span class="s">Cargando</span>
-          </div>
-          <div class="summary-card summary-skeleton" aria-hidden="true">
-            <span class="k">Equipos</span><span class="v">—</span><span class="s">Cargando</span>
-          </div>
-          <div class="summary-card summary-skeleton" aria-hidden="true">
-            <span class="k">Bajas</span><span class="v">—</span><span class="s">Cargando</span>
-          </div>
-          <div class="summary-card summary-skeleton" aria-hidden="true">
-            <span class="k">Fuente</span><span class="v">—</span><span class="s">Cargando</span>
-          </div>
-        </div>
-        <div id="injuriesModelNote" class="injury-model-note"></div>
-        <div id="injuriesList" class="injury-list" aria-live="polite"></div>
-        <p class="table-note" id="injuriesNote"></p>
-      </section>
-
         <div class="players-filter-panel">
           <div class="players-filter-heading">
             <div><span class="players-filter-kicker">CENTRO DE DATOS</span><strong>Personaliza tu búsqueda</strong></div>
@@ -398,6 +346,58 @@
           </table>
         </div>
         <p class="table-note players-footnote" id="playersNote"></p>
+      </section>
+
+      <section id="tab-injuries" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-injuries" hidden>
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Disponibilidad</p>
+            <h2>Lesiones y bajas</h2>
+            <p class="muted">Parte de ESPN con el estado de cada jugador y su peso estadístico en el equipo. Las bajas confirmadas del top-5 ajustan el ganador y el hándicap; el total y los props no se ajustan.</p>
+          </div>
+          <button class="btn btn-ghost" type="button" id="injuriesRefresh">Actualizar</button>
+        </div>
+        <div class="controls-row">
+          <label>Equipo
+            <select id="injuriesTeam"><option value="">Todos</option></select>
+          </label>
+          <label>Estado
+            <select id="injuriesStatus">
+              <option value="">Todos</option>
+              <option value="Out">Bajas</option>
+              <option value="Day-To-Day">Día a día</option>
+              <option value="Doubtful">Duda alta</option>
+              <option value="Questionable">Duda</option>
+              <option value="Probable">Probable</option>
+            </select>
+          </label>
+          <label class="grow">Buscar
+            <input id="injuriesSearch" type="search" placeholder="Jugador, equipo o nota" autocomplete="off" spellcheck="false">
+          </label>
+          <label class="injury-check">
+            <input id="injuriesOnlyAffected" type="checkbox" checked>
+            Solo equipos con bajas
+          </label>
+          <span class="control-note" id="injuriesRange"></span>
+        </div>
+        <div id="injuriesNotice" class="notice" role="status" hidden></div>
+        <div class="summary-grid" id="injuriesSummary" aria-busy="true" aria-live="polite">
+          <div class="summary-card summary-skeleton" aria-hidden="true">
+            <span class="k">Lesiones</span><span class="v">—</span><span class="s">Cargando</span>
+          </div>
+          <div class="summary-card summary-skeleton" aria-hidden="true">
+            <span class="k">Equipos</span><span class="v">—</span><span class="s">Cargando</span>
+          </div>
+          <div class="summary-card summary-skeleton" aria-hidden="true">
+            <span class="k">Bajas</span><span class="v">—</span><span class="s">Cargando</span>
+          </div>
+          <div class="summary-card summary-skeleton" aria-hidden="true">
+            <span class="k">Fuente</span><span class="v">—</span><span class="s">Cargando</span>
+          </div>
+        </div>
+        <div id="injuriesModelNote" class="injury-model-note"></div>
+        <div id="injuriesList" class="injury-list" aria-live="polite"></div>
+        <p class="table-note" id="injuriesNote"></p>
       </section>
 
       <section id="tab-props" class="tab-panel props-page" role="tabpanel" aria-labelledby="tab-btn-props" hidden>
