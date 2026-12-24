@@ -1,0 +1,37 @@
+.team-rankings-section{display:grid;gap:18px}
+.team-rankings-controls{align-items:end}
+.team-rankings-highlights{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.team-ranking-highlight{display:grid;justify-items:center;gap:5px;padding:14px 9px;border:1px solid var(--border);border-radius:14px;background:var(--surface,rgba(255,255,255,.025));text-align:center;min-width:0}
+.team-ranking-highlight>span{font-size:.68rem;color:var(--muted);font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+.team-ranking-highlight img{width:42px;height:42px;object-fit:contain}
+.team-ranking-highlight b{font-size:.85rem}
+.team-ranking-highlight strong{font:900 1.1rem var(--mono,monospace)}
+.team-ranking-highlight small{font-size:.62rem;color:var(--muted)}
+.team-rankings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.team-ranking-panel{min-width:0;padding:15px;border:1px solid var(--border);border-radius:16px;background:var(--surface,rgba(255,255,255,.02))}
+.team-ranking-panel>header{margin-bottom:12px}
+.team-ranking-panel>header h3{font-size:1.05rem;margin:3px 0}
+.team-ranking-panel>header p{font-size:.72rem;color:var(--muted);margin:0}
+.team-ranking-panel .eyebrow{font-size:.62rem;letter-spacing:.1em;color:var(--muted);font-weight:900}
+.team-ranking-list{display:grid;gap:7px;max-height:660px;overflow:auto;padding-right:3px}
+.team-ranking-row{display:grid;grid-template-columns:28px 34px minmax(0,1fr) auto;gap:9px;align-items:center;padding:8px 9px;border:1px solid var(--border);border-radius:10px;background:rgba(255,255,255,.018);min-width:0}
+.team-ranking-position{font:800 .75rem var(--mono,monospace);color:var(--muted);text-align:center}
+.team-ranking-logo{width:32px;height:32px;object-fit:contain}
+.team-ranking-main{min-width:0;display:grid;gap:4px}
+.team-ranking-name{display:flex;justify-content:space-between;gap:6px;align-items:center;min-width:0}
+.team-ranking-name b{font-size:.76rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.team-ranking-name span{font-size:.55rem;font-weight:900;letter-spacing:.04em;color:var(--muted);white-space:nowrap}
+.team-ranking-track{height:4px;border-radius:99px;background:var(--surface-2,rgba(255,255,255,.08));overflow:hidden}
+.team-ranking-track i{display:block;height:100%;border-radius:99px;background:var(--accent,#f97316)}
+.team-ranking-row.hard{border-left:3px solid #df7777}
+.team-ranking-row.middle{border-left:3px solid #d7ad61}
+.team-ranking-row.soft{border-left:3px solid #43b88a}
+.team-ranking-row.top .team-ranking-track i{background:#43b88a}
+.team-ranking-row.hard .team-ranking-track i{background:#df7777}
+.team-ranking-row.middle .team-ranking-track i{background:#d7ad61}
+.team-ranking-row.soft .team-ranking-track i{background:#43b88a}
+.team-ranking-value{font:900 .82rem var(--mono,monospace);text-align:right;white-space:nowrap}
+.team-ranking-value small{display:block;font:700 .54rem sans-serif;color:var(--muted);letter-spacing:.05em}
+@media(max-width:850px){.team-rankings-highlights{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:620px){.team-rankings-grid{grid-template-columns:1fr}.team-rankings-highlights{grid-template-columns:repeat(2,minmax(0,1fr))}.team-ranking-panel{padding:12px}}
+@media(max-width:380px){.team-ranking-row{grid-template-columns:23px 29px minmax(0,1fr) auto;gap:6px;padding:7px}.team-ranking-logo{width:28px;height:28px}.team-ranking-value{font-size:.73rem}.team-ranking-name b{font-size:.7rem}}
