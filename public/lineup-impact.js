@@ -177,7 +177,7 @@
       const d = key => p["delta_"+key] == null ? "—" : (Number(p["delta_"+key]) >= 0 ? "+" : "") + fmt(p["delta_"+key]);
       const pra = p.delta_pra ?? ((p.delta_pts||0)+(p.delta_reb||0)+(p.delta_ast||0));
       const photo = p.player_id ? "https://cdn.nba.com/headshots/nba/latest/1040x760/"+encodeURIComponent(p.player_id)+".png" : "";
-      const initials = safe(String(p.name||"Jugador").split(/\\s+/).map(x=>x[0]).slice(0,2).join("").toUpperCase());
+      const initials = safe(String(p.name||"Jugador").split(/\s+/).map(x=>x[0]).slice(0,2).join("").toUpperCase());
       return '<div class="li-beneficiary-row"><div class="li-beneficiary-rank">' + (index+1) + '</div><div class="li-beneficiary-avatar">' + (photo ? '<img src="'+photo+'" alt="Foto de '+safe(p.name)+'" loading="lazy" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'grid\'">' : '') + '<span>'+initials+'</span></div><div class="li-beneficiary-player"><b>' + safe(p.name) + '</b><small>Puntos promedio: <strong>' + fmt(p.with_star.pts ?? 0) + '</strong> con él · <strong>' + fmt(p.without_star.pts ?? 0) + '</strong> sin él</small><small>' + p.with_star.games + ' partidos con él · ' + p.without_star.games + ' sin él</small></div><div class="li-beneficiary-stats"><b class="' + (pra>0?'positive':pra<0?'negative':'') + '">' + (pra>=0?'+':'') + fmt(pra) + ' PRA</b><small>' + d("pts") + ' PTS · ' + d("reb") + ' REB · ' + d("ast") + ' AST</small><small>' + d("min") + ' MIN</small></div></div>';
     }).join("");
   }
@@ -213,7 +213,7 @@
         const tier = team.rank <= 10 ? "hard" : team.rank >= 21 ? "easy" : "mid";
         const label = tier === "hard" ? "DIFÍCIL" : tier === "easy" ? "FAVORABLE" : "INTERMEDIO";
         const logo = "https://a.espncdn.com/i/teamlogos/nba/500/"+(logoCodes[String(team.team).toUpperCase()] || String(team.team).toLowerCase())+".png";
-        const width = Math.max(4, Math.min(100, Number(team.def_rating) / Math.max(...data.teams.map(x=>Number(x.def_rating)||0)) * 100));
+        const ratings = data.teams.map(x=>Number(x.def_rating)||0);\n        const minRating = Math.min(...ratings), maxRating = Math.max(...ratings);\n        const width = maxRating === minRating ? 50 : Math.max(4, Math.min(100, (maxRating - Number(team.def_rating)) / (maxRating - minRating) * 100));
         return '<article class="li-defense-card '+tier+'"><div class="li-defense-rank">#'+team.rank+'</div><img class="li-defense-logo" src="'+logo+'" alt="Escudo '+safe(team.team)+'" loading="lazy" onerror="this.style.display=\'none\'"><div class="li-defense-info"><div class="li-defense-name"><b>'+safe(team.team)+'</b><span>'+label+'</span></div><div class="li-defense-meter"><i style="width:'+width.toFixed(1)+'%"></i></div><small>'+Number(team.games||0)+' partidos analizados</small></div><strong class="li-defense-rating">'+fmt(team.def_rating)+'<small>DEF RTG</small></strong></article>';
       }).join("");
       host.innerHTML = '<div class="li-defense-summary"><span>Temporada <b>'+safe(data.season)+'</b></span><span>30 equipos · menor DEF RTG = defensa más fuerte</span></div><div class="li-defense-legend"><span class="hard">1–10 · Difíciles</span><span class="mid">11–20 · Intermedios</span><span class="easy">21–30 · Favorables</span></div><div class="li-defense-list">'+rows+'</div>';
