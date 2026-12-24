@@ -3743,6 +3743,64 @@ def team_defense_ranking(season: str = "2026-27") -> JSONResponse:
     })
 
 
+
+@app.get("/api/team-rankings")
+def team_rankings(season: str = "2026-27") -> JSONResponse:
+    """Rankings ofensivos y defensivos por equipo, calculados por partido."""
+    path = ARTIFACTS / "team_games_recent.csv"
+    if not path.exists():
+        return _ok({"available": False, "season": season, "rankings": {},
+                    "reason": "No está disponible el historial estadístico de equipos."})
+    games = pd.read_csv(path)
+    metrics = {
+        "points": ("pts", "desc", "PTS por partido"),
+        "threes": ("fg3m", "desc", "Triples convertidos por partido"),
+        "rebounds": ("reb", "desc", "Rebotes por partido"),
+        "assists": ("ast", "desc", "Asistencias por partido"),
+        "offense": ("off_rtg", "desc", "OFF RTG (mayor = mejor ataque)"),
+        "defense": ("def_rtg", "asc", "DEF RTG (menor = defensa más fuerte)"),
+    }
+    required = {"team_abbreviation", "team_name", "season", "game_id"} | {
+        column for column, _, _ in metrics.values()
+    }
+    if not required.issubset(games.columns):
+        return _ok({"available": False, "season": season, "rankings": {},
+                    "reason": "El historial no contiene todas las métricas necesarias."})
+    selected = games[games["season"].astype(str).eq(str(season))].copy()
+    used_season = str(season)
+    if selected.empty:
+        seasons = sorted(games["season"].dropna().astype(str).unique())
+        if not seasons:
+            return _ok({"available": False, "season": season, "rankings": {},
+                        "reason": "No hay temporadas disponibles en el historial."})
+        used_season = seasons[-1]
+        selected = games[games["season"].astype(str).eq(used_season)].copy()
+    for column, _, _ in metrics.values():
+        selected[column] = pd.to_numeric(selected[column], errors="coerce")
+    grouped = selected.groupby(["team_abbreviation", "team_name"], as_index=False).agg(
+        games=("game_id", "nunique"),
+        **{key: (column, "mean") for key, (column, _, _) in metrics.items()}
+    )
+    grouped = grouped[grouped["games"] >= 3].copy()
+    rankings = {}
+    for key, (_, direction, label) in metrics.items():
+        ordered = grouped.dropna(subset=[key]).sort_values(key, ascending=(direction == "asc")).reset_index(drop=True)
+        ordered["rank"] = ordered.index + 1
+        rankings[key] = [
+            {"rank": int(row.rank), "team": str(row.team_abbreviation),
+             "team_name": str(row.team_name), "value": _rounded(float(getattr(row, key)), 1),
+             "games": int(row.games)}
+            for row in ordered.itertuples(index=False)
+        ]
+    return _ok({
+        "available": any(rankings.values()), "season": used_season,
+        "requested_season": season, "used_fallback": used_season != str(season),
+        "rankings": rankings,
+        "labels": {key: label for key, (_, _, label) in metrics.items()},
+        "reason": None if any(rankings.values()) else "No hay suficientes partidos para construir los rankings."
+    })
+
+
 @app.get("/api/injuries")
 def injuries(
     team: str | None = None,
