@@ -1517,12 +1517,21 @@ function renderPropsCandidates() {
       ["AST", player.projected_ast], ["PRA", player.projected_pra]
     ].map(([label, value]) => '<div><small>' + label + '</small><strong>' + (Number.isFinite(Number(value)) ? num(value) : "—") + '</strong></div>').join("");
     const confidencePct = Math.max(0, Math.min(100, Math.round(confidence * 100)));
+    const injuryAdjustments = Array.isArray(player.absence_adjustments) ? player.absence_adjustments : [];
+    const injuryPtsDelta = injuryAdjustments.reduce((sum, item) => sum + Number(item.deltas?.pts || 0), 0);
+    const injuryNames = [...new Set(injuryAdjustments.map((item) => item.player_name).filter(Boolean))];
+    const injuryImpactHtml = injuryAdjustments.length
+      ? '<div class="props-injury-impact"><strong>Impacto por bajas:</strong> ' +
+        (injuryPtsDelta >= 0 ? '+' : '') + num(injuryPtsDelta) + ' PTS estimados · ' +
+        esc(injuryNames.join(', ')) + '</div>'
+      : '';
     return '<article class="props-candidate-card upcoming-game-card signal-neutral">' +
       '<div class="upcoming-card-top"><span>' + esc(shortDate(chileGameDate(game.date, game.time_et))) + ' · ' + esc(chileGameTime(game.date, game.time_et) || "Hora por confirmar") + '</span><span class="props-candidate-grade grade-' + grade.toLowerCase() + '"><b>' + grade + '</b><small>' + confidencePct + '%</small></span></div>' +
       '<div class="upcoming-matchup"><div class="upcoming-team">' + upcomingTeamLogo(game.away) + '<strong>' + esc(game.away || "Visitante") + '</strong><small>VISITANTE</small></div><span class="upcoming-at">@</span><div class="upcoming-team">' + upcomingTeamLogo(game.home) + '<strong>' + esc(game.home || "Local") + '</strong><small>LOCAL</small></div></div>' +
       '<div class="props-player-card-identity">' + (headshot ? '<img src="' + esc(headshot) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' : '<span class="props-candidate-avatar">' + esc((player.player_name || "NBA").split(" ").map((part) => part[0]).slice(0,2).join("").toUpperCase()) + '</span>') + '<div><strong>' + esc(player.player_name || "Jugador") + '</strong><small>' + esc(player.team || "") + ' · ' + (isHome ? "LOCAL" : "VISITA") + ' vs ' + esc(opponent) + '</small></div></div>' +
       '<div class="upcoming-total"><span>Proyección ' + labels[market] + '</span><strong>' + num(statValue) + '</strong></div>' +
       '<div class="upcoming-card-stats props-candidate-metrics">' + metrics + '</div>' +
+      injuryImpactHtml +
       '<div class="upcoming-probability"><div><span>Confianza general del modelo · ' + esc(gradeLabel) + '</span><b>' + confidencePct + '%</b></div><div class="upcoming-probability-track"><i style="width:' + confidencePct + '%"></i></div></div>' +
       '<div class="props-candidate-footer"><span>' + esc(Number.isFinite(Number(player.projected_min)) ? num(player.projected_min) + " MIN proyectados" : "Proyección del modelo") + '</span><button type="button" class="props-candidate-open" data-props-player="' + esc(player.player_id) + '" data-props-stat="' + market + '">Ver análisis <span aria-hidden="true">→</span></button></div>' +
       '</article>';
