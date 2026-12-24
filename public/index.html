@@ -20,7 +20,8 @@
   <link rel="stylesheet" href="/lab-live.css?v=2">
   <link rel="stylesheet" href="/blowout-tracker.css?v=1">
   <link rel="stylesheet" href="/lab-cards.css?v=4">
-  <link rel="stylesheet" href="/lineup-impact.css?v=2">
+  <link rel="stylesheet" href="/lineup-impact.css?v=3">
+  <link rel="stylesheet" href="/team-rankings.css?v=1">
 </head>
 <body>
   <div class="page">
@@ -63,6 +64,7 @@
       <button class="tab" role="tab" id="tab-btn-injuries" aria-selected="false" aria-controls="tab-injuries" data-tab="injuries">Lesiones <span class="tab-count" id="injuriesTabCount" hidden>0</span></button>
       <button class="tab" role="tab" id="tab-btn-props" aria-selected="false" aria-controls="tab-props" data-tab="props">Props</button>
       <button class="tab" role="tab" id="tab-btn-teams" aria-selected="false" aria-controls="tab-teams" data-tab="teams">Equipos</button>
+      <button class="tab" role="tab" id="tab-btn-rankings" aria-selected="false" aria-controls="tab-rankings" data-tab="rankings">Rankings</button>
       <button class="tab" role="tab" id="tab-btn-lab-live" aria-selected="false" aria-controls="tab-lab-live" data-tab="lab-live">NBA Lab + Live</button>
       <button class="tab" role="tab" id="tab-btn-predict" aria-selected="false" aria-controls="tab-predict" data-tab="predict">Predicción</button>
     </nav>
@@ -641,6 +643,32 @@
       </section>
       </section>
 
+
+      <section id="tab-rankings" class="tab-panel team-rankings-section" role="tabpanel" aria-labelledby="tab-btn-rankings" hidden>
+        <div class="section-head">
+          <div><p class="eyebrow">NBA TOTALS · POWER INDEX</p><h2>Rankings de equipos</h2>
+          <p class="muted">Compara el poder ofensivo y la dificultad defensiva de los 30 equipos con promedios por partido.</p></div>
+          <button class="btn btn-ghost" type="button" id="teamRankingsRefresh">Actualizar rankings</button>
+        </div>
+        <div class="controls-row team-rankings-controls">
+          <label>Temporada
+            <select id="teamRankingsSeason"><option value="2026-27" selected>2026-27</option><option value="2025-26">2025-26</option></select>
+          </label>
+          <span id="teamRankingsSeasonNote" class="control-note">Menor DEF RTG = defensa más difícil; mayor OFF RTG = ataque más eficiente.</span>
+        </div>
+        <div id="teamRankingsNotice" class="notice" role="status" hidden></div>
+        <div id="teamRankingsHighlights" class="team-rankings-highlights"></div>
+        <div class="team-rankings-grid">
+          <article class="team-ranking-panel defense"><header><span class="eyebrow">DEFENSA</span><h3>Dificultad para anotar</h3><p>Menor DEF RTG = defensa más fuerte.</p></header><div id="teamRankingDefense" class="team-ranking-list"></div></article>
+          <article class="team-ranking-panel offense"><header><span class="eyebrow">ATAQUE</span><h3>Puntos por partido</h3><p>Equipos con mayor producción anotadora.</p></header><div id="teamRankingPoints" class="team-ranking-list"></div></article>
+          <article class="team-ranking-panel"><header><span class="eyebrow">PERÍMETRO</span><h3>Triples convertidos</h3><p>Promedio de triples anotados por partido.</p></header><div id="teamRankingThrees" class="team-ranking-list"></div></article>
+          <article class="team-ranking-panel"><header><span class="eyebrow">DOMINIO DEL TABLERO</span><h3>Rebotes</h3><p>Promedio de rebotes totales por partido.</p></header><div id="teamRankingRebounds" class="team-ranking-list"></div></article>
+          <article class="team-ranking-panel"><header><span class="eyebrow">CREACIÓN</span><h3>Asistencias</h3><p>Promedio de asistencias por partido.</p></header><div id="teamRankingAssists" class="team-ranking-list"></div></article>
+          <article class="team-ranking-panel"><header><span class="eyebrow">EFICIENCIA</span><h3>OFF RTG</h3><p>Puntos por cada 100 posesiones; mayor es mejor.</p></header><div id="teamRankingOffense" class="team-ranking-list"></div></article>
+        </div>
+        <p class="table-note">Los valores son promedios por partido del historial disponible. No son proyecciones del próximo encuentro; el tamaño de muestra puede variar entre temporadas.</p>
+      </section>
+
       <section id="tab-predict" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-predict" hidden>
         <div class="section-head">
           <div>
@@ -907,7 +935,8 @@
   <script src="/lab-live.js?v=2" defer></script>
   <script src="/blowout-tracker.js?v=1" defer></script>
   <script src="/lab-cards.js?v=5" defer></script>
-  <script src="/lineup-impact.js?v=2" defer></script>
+  <script src="/lineup-impact.js?v=3" defer></script>
+  <script src="/team-rankings.js?v=1" defer></script>
 <div class="player-alert-backdrop" id="playerAlertsBackdrop" hidden>
   <section class="player-alert-dialog" role="dialog" aria-modal="true" aria-labelledby="playerAlertsTitle">
     <div class="player-alert-heading"><div><p class="eyebrow">NBA TOTALS · LIVE</p><h2 id="playerAlertsTitle">Alertas de jugadores</h2></div><button type="button" id="playerAlertsClose" class="player-alert-close" aria-label="Cerrar">×</button></div>

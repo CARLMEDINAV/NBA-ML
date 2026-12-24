@@ -15,3 +15,51 @@
 .li-beneficiary-stats{text-align:right}.li-beneficiary-stats b{font-size:.85rem}.li-beneficiary-stats .positive{color:#36c98f}.li-beneficiary-stats .negative{color:#e58a8a}.li-beneficiary-error{color:#e58a8a}
 @media(max-width:700px){.li-beneficiary-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.li-beneficiary-controls button{grid-column:1/-1}}
 @media(max-width:420px){.li-beneficiary-row{grid-template-columns:24px minmax(0,1fr)}.li-beneficiary-stats{grid-column:2;text-align:left;display:flex;flex-wrap:wrap;gap:8px}.li-beneficiary-card-head{align-items:flex-start;flex-direction:column}}
+
+.li-beneficiary-search{display:grid;gap:6px;color:var(--muted);font-size:.78rem}
+.li-beneficiary-search input{width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid var(--border);border-radius:9px;background:var(--panel,#111827);color:var(--text)}
+.li-beneficiary-group,.li-beneficiary-individual{margin-top:14px}
+.li-beneficiary-group h5,.li-beneficiary-individual h5{margin:0 0 6px;font-size:.86rem}
+.li-beneficiary-group h5{padding-bottom:7px;border-bottom:1px solid var(--border)}
+
+.li-team-difficulty{margin-top:14px;padding-top:14px;border-top:1px solid var(--border)}
+.li-defense-row{display:grid;grid-template-columns:28px minmax(0,1fr) auto auto;gap:9px;align-items:center;padding:9px 0;border-bottom:1px solid var(--border);font-size:.78rem}
+.li-defense-row small{color:var(--muted);text-align:right}
+@media(max-width:420px){.li-defense-row{grid-template-columns:25px minmax(0,1fr) auto}.li-defense-row small{grid-column:2/-1;text-align:left}}
+
+
+/* Injury Impact: retratos y ranking defensivo visual */
+.li-beneficiary-row{grid-template-columns:26px 44px minmax(0,1fr) auto;gap:10px}
+.li-beneficiary-avatar{width:42px;height:42px;border-radius:50%;overflow:hidden;background:var(--surface-2);display:grid;place-items:center;position:relative;flex:none}
+.li-beneficiary-avatar img{width:100%;height:100%;object-fit:cover;object-position:top center}
+.li-beneficiary-avatar span{display:none;position:absolute;inset:0;place-items:center;font-size:.7rem;font-weight:900;color:var(--text)}
+.li-beneficiary-player strong{color:var(--text)}
+.li-team-difficulty{display:grid;gap:12px}
+.li-defense-summary{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:.72rem}
+.li-defense-summary b{color:var(--text)}
+.li-defense-legend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.li-defense-legend span{padding:9px 10px;border:1px solid var(--border);border-radius:10px;font-size:.68rem;font-weight:850;text-align:center}
+.li-defense-legend .hard{color:#f08b8b;background:rgba(220,65,65,.09);border-color:rgba(220,65,65,.25)}
+.li-defense-legend .mid{color:#e8bd70;background:rgba(220,165,65,.08);border-color:rgba(220,165,65,.22)}
+.li-defense-legend .easy{color:#54c99a;background:rgba(45,180,125,.08);border-color:rgba(45,180,125,.22)}
+.li-defense-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.li-defense-card{display:grid;grid-template-columns:34px 42px minmax(0,1fr) auto;gap:10px;align-items:center;padding:11px;border:1px solid var(--border);border-radius:12px;background:rgba(255,255,255,.018);min-width:0}
+.li-defense-card.hard{border-left:3px solid #df7777}
+.li-defense-card.mid{border-left:3px solid #d7ad61}
+.li-defense-card.easy{border-left:3px solid #43b88a}
+.li-defense-rank{font:900 .85rem var(--mono);color:var(--muted);text-align:center}
+.li-defense-logo{width:38px;height:38px;object-fit:contain}
+.li-defense-info{display:grid;gap:5px;min-width:0}
+.li-defense-name{display:flex;align-items:center;gap:7px;justify-content:space-between;min-width:0}
+.li-defense-name b{font-size:.82rem}
+.li-defense-name span{font-size:.58rem;font-weight:900;letter-spacing:.04em;color:var(--muted);white-space:nowrap}
+.li-defense-meter{height:5px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+.li-defense-meter i{display:block;height:100%;border-radius:99px;background:currentColor}
+.li-defense-card.hard .li-defense-meter{color:#df7777}
+.li-defense-card.mid .li-defense-meter{color:#d7ad61}
+.li-defense-card.easy .li-defense-meter{color:#43b88a}
+.li-defense-info small{font-size:.62rem;color:var(--muted)}
+.li-defense-rating{font:900 .85rem var(--mono);text-align:right;white-space:nowrap}
+.li-defense-rating small{display:block;font:700 .53rem sans-serif;color:var(--muted);letter-spacing:.05em}
+@media(max-width:700px){.li-defense-list{grid-template-columns:1fr}}
+@media(max-width:420px){.li-defense-legend{grid-template-columns:1fr}.li-defense-card{grid-template-columns:27px 34px minmax(0,1fr) auto;gap:7px;padding:9px}.li-defense-logo{width:32px;height:32px}.li-defense-name{align-items:flex-start;flex-direction:column;gap:2px}.li-defense-rating{font-size:.75rem}.li-beneficiary-row{grid-template-columns:23px 38px minmax(0,1fr)}.li-beneficiary-avatar{width:36px;height:36px}.li-beneficiary-stats{grid-column:3;text-align:left;display:flex;flex-wrap:wrap;gap:7px}}
