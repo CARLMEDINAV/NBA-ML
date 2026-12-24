@@ -4968,6 +4968,26 @@ def player_props(
                             "ast": player.get("projected_ast"), "pra": player.get("projected_pra"),
                         },
                     })
+        excluded_injured_players = [
+            {
+                "player_name": absent.get("player_name"),
+                "team": team_key,
+                "status": absent.get("status_label") or "Baja",
+            }
+            for team_key in [str(game.home).upper(), str(game.away).upper()]
+            for absent in confirmed_out.get(team_key, [])
+        ]
+        excluded_ids = {
+            (str(team_key).upper(), int(absent["player_id"]))
+            for team_key in [str(game.home).upper(), str(game.away).upper()]
+            for absent in confirmed_out.get(team_key, [])
+            if absent.get("player_id") is not None
+        }
+        # Una baja confirmada no debe aparecer como candidato de puntos/rebotes/asistencias.
+        players = [
+            player for player in players
+            if (str(player.get("team", "")).upper(), int(player.get("player_id", -1))) not in excluded_ids
+        ]
         for player in players:
             player.pop("_absence_delta_totals", None)
         players.sort(key=lambda item: (item.get("projected_pra", 0), item.get("projected_pts", 0)), reverse=True)
@@ -4982,6 +5002,7 @@ def player_props(
                 "away": game.away,
                 "home_name": names.get(str(game.home), str(game.home)),
                 "away_name": names.get(str(game.away), str(game.away)),
+                "excluded_injured_players": excluded_injured_players,
                 "players": players,
             }
         )
