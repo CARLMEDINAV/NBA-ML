@@ -1281,3 +1281,35 @@ def test_odds_fallback_fills_missing_hoopsapi_prices(monkeypatch):
     assert row["over_odds"] == "-110"
     assert row["under_odds"] == "-108"
     assert row["market_provider"] == "HoopsAPI + ESPN"
+
+
+
+def test_historical_absence_adjustment_uses_teammate_with_without_sample():
+    game_ids = [f"{index:010d}" for index in range(1, 7)]
+    team_games = pd.DataFrame({
+        "game_id": game_ids,
+        "season": ["2026-27"] * 6,
+        "team_abbreviation": ["BOS"] * 6,
+    })
+    rows = []
+    for index, game_id in enumerate(game_ids):
+        # El jugador ausente (99) participa en los tres primeros partidos.
+        if index < 3:
+            rows.append({
+                "player_id": 99, "game_id": game_id, "team": "BOS",
+                "season": "2026-27", "pts": 20, "reb": 5, "ast": 5, "min": 34,
+            })
+        rows.append({
+            "player_id": 1, "game_id": game_id, "team": "BOS",
+            "season": "2026-27", "pts": 10 if index < 3 else 15,
+            "reb": 4, "ast": 3, "min": 30,
+        })
+
+    result = app_module._historical_absence_prop_adjustments(
+        "BOS", 99, pd.DataFrame(rows), team_games, "2026-27"
+    )
+
+    assert 1 in result
+    assert result[1]["games_with"] == 3
+    assert result[1]["games_without"] == 3
+    assert result[1]["deltas"]["pts"] == pytest.approx(0.9375)
