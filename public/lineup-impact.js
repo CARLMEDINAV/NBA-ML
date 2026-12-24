@@ -214,7 +214,8 @@
         const label = tier === "hard" ? "DIFÍCIL" : tier === "easy" ? "FAVORABLE" : "INTERMEDIO";
         const logo = "https://a.espncdn.com/i/teamlogos/nba/500/"+(logoCodes[String(team.team).toUpperCase()] || String(team.team).toLowerCase())+".png";
         const ratings = data.teams.map(x=>Number(x.def_rating)||0);
-        const minRating = Math.min(...ratings), maxRating = Math.max(...ratings);\n        const width = maxRating === minRating ? 50 : Math.max(4, Math.min(100, (maxRating - Number(team.def_rating)) / (maxRating - minRating) * 100));
+        const minRating = Math.min(...ratings), maxRating = Math.max(...ratings);
+        const width = maxRating === minRating ? 50 : Math.max(4, Math.min(100, (maxRating - Number(team.def_rating)) / (maxRating - minRating) * 100));
         return '<article class="li-defense-card '+tier+'"><div class="li-defense-rank">#'+team.rank+'</div><img class="li-defense-logo" src="'+logo+'" alt="Escudo '+safe(team.team)+'" loading="lazy" onerror="this.style.display=\'none\'"><div class="li-defense-info"><div class="li-defense-name"><b>'+safe(team.team)+'</b><span>'+label+'</span></div><div class="li-defense-meter"><i style="width:'+width.toFixed(1)+'%"></i></div><small>'+Number(team.games||0)+' partidos analizados</small></div><strong class="li-defense-rating">'+fmt(team.def_rating)+'<small>DEF RTG</small></strong></article>';
       }).join("");
       host.innerHTML = '<div class="li-defense-summary"><span>Temporada <b>'+safe(data.season)+'</b></span><span>30 equipos · menor DEF RTG = defensa más fuerte</span></div><div class="li-defense-legend"><span class="hard">1–10 · Difíciles</span><span class="mid">11–20 · Intermedios</span><span class="easy">21–30 · Favorables</span></div><div class="li-defense-list">'+rows+'</div>';
