@@ -4908,9 +4908,11 @@ def player_props(
     adjustment_count = 0
     adjustment_summary: list[dict[str, Any]] = []
     for game in games.itertuples(index=False):
+        # Generar candidatos de toda la rotación antes de aplicar bajas:
+        # un compañero que sube por una lesión no debe quedar fuera del top-N inicial.
         players = predict_player_props(
             artifact, player_state, state, home=str(game.home), away=str(game.away),
-            game_date=pd.Timestamp(game.game_date), limit=limit,
+            game_date=pd.Timestamp(game.game_date), limit=200,
         )
         if not players:
             continue
@@ -4928,14 +4930,21 @@ def player_props(
                     historical = deltas.get(int(player["player_id"]))
                     if not historical:
                         continue
-                    before = {stat: float(player[f"projected_{stat}"]) for stat in ["pts", "reb", "ast"]}
-                    player.setdefault("base_projection", {
-                        "pts": before["pts"], "reb": before["reb"], "ast": before["ast"],
-                        "pra": float(player.get("projected_pra", sum(before.values()))),
+                    before = player.setdefault("base_projection", {
+                        "pts": float(player["projected_pts"]),
+                        "reb": float(player["projected_reb"]),
+                        "ast": float(player["projected_ast"]),
+                        "pra": float(player.get("projected_pra", sum(float(player[f"projected_{stat}"]) for stat in ["pts", "reb", "ast"]))),
                     })
+                    # Acumular el efecto de todas las bajas y limitar el cambio total
+                    # al 15% de la proyección original por estadística.
+                    totals = player.setdefault("_absence_delta_totals", {"pts": 0.0, "reb": 0.0, "ast": 0.0})
                     for stat in ["pts", "reb", "ast"]:
-                        cap = max(1.0, before[stat] * 0.15)
-                        player[f"projected_{stat}"] = round(max(0.0, before[stat] + float(np.clip(historical["deltas"][stat], -cap, cap))), 1)
+                        totals[stat] += float(historical["deltas"][stat])
+                        cap = max(1.0, float(before[stat]) * 0.15)
+                        player[f"projected_{stat}"] = round(max(
+                            0.0, float(before[stat]) + float(np.clip(totals[stat], -cap, cap))
+                        ), 1)
                     player["projected_pra"] = round(player["projected_pts"] + player["projected_reb"] + player["projected_ast"], 1)
                     player.setdefault("absence_adjustments", []).append({
                         "player_name": absent["player_name"], "status": "Out",
@@ -4959,7 +4968,10 @@ def player_props(
                             "ast": player.get("projected_ast"), "pra": player.get("projected_pra"),
                         },
                     })
+        for player in players:
+            player.pop("_absence_delta_totals", None)
         players.sort(key=lambda item: (item.get("projected_pra", 0), item.get("projected_pts", 0)), reverse=True)
+        players = players[:limit]
         player_count += len(players)
         payload_games.append(
             {
@@ -5001,7 +5013,7 @@ def player_props(
                 "stale": bool(injury_meta.get("stale")),
                 "confirmed_out_count": sum(len(items) for items in confirmed_out.values()),
                 "adjustment_count": adjustment_count, "adjustments": adjustment_summary,
-                "note": "Ajuste conservador con al menos 3 partidos con y 3 sin el jugador ausente. Solo se aplica a estados Out confirmados por ESPN. El delta se reduce por tamaño de muestra y se limita al 15% de la proyección base."
+                "note": "Ajuste conservador con al menos 3 partidos con y 3 sin el jugador ausente. Solo se aplica a estados Out confirmados por ESPN y con identidad NBA verificada. Se calcula con el rendimiento histórico de cada compañero cuando falta esa pieza, se acumulan varias bajas y el cambio total se limita al 15% de la proyección base por estadística. Se generan candidatos de toda la rotación antes de seleccionar el top-N."
             },
             "model_name": artifact.get("model_name"),
             "trained_through": artifact.get("trained_through"),
@@ -5020,7 +5032,9 @@ def player_props(
                 "2025-26. Usan medias móviles, descanso, localía y contexto "
                 "del rival; el contexto de equipo es la última foto disponible. "
                 "Las bajas Out de ESPN pueden activar un ajuste histórico conservador "
-                "cuando hay muestra suficiente; no sustituye una confirmación de alineación. "
+                "en PTS/REB/AST de los compañeros cuando hay muestra suficiente; se acumulan "
+                "varias ausencias con un límite total del 15% y no sustituye una confirmación "
+                "de alineación. "
                 "No incorpora cuotas de props ni es consejo de apuestas."
             ),
             "games": payload_games,
