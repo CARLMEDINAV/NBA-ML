@@ -400,58 +400,6 @@
         <p class="table-note players-footnote" id="playersNote"></p>
       </section>
 
-      <section id="tab-injuries" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-injuries" hidden>
-        <div class="section-head">
-          <div>
-            <p class="eyebrow">Disponibilidad</p>
-            <h2>Lesiones y bajas</h2>
-            <p class="muted">Parte de ESPN con el estado de cada jugador y su peso estadístico en el equipo. Las bajas confirmadas del top-5 ajustan el ganador y el hándicap; el total y los props no se ajustan.</p>
-          </div>
-          <button class="btn btn-ghost" type="button" id="injuriesRefresh">Actualizar</button>
-        </div>
-        <div class="controls-row">
-          <label>Equipo
-            <select id="injuriesTeam"><option value="">Todos</option></select>
-          </label>
-          <label>Estado
-            <select id="injuriesStatus">
-              <option value="">Todos</option>
-              <option value="Out">Bajas</option>
-              <option value="Day-To-Day">Día a día</option>
-              <option value="Doubtful">Duda alta</option>
-              <option value="Questionable">Duda</option>
-              <option value="Probable">Probable</option>
-            </select>
-          </label>
-          <label class="grow">Buscar
-            <input id="injuriesSearch" type="search" placeholder="Jugador, equipo o nota" autocomplete="off" spellcheck="false">
-          </label>
-          <label class="injury-check">
-            <input id="injuriesOnlyAffected" type="checkbox" checked>
-            Solo equipos con bajas
-          </label>
-          <span class="control-note" id="injuriesRange"></span>
-        </div>
-        <div id="injuriesNotice" class="notice" role="status" hidden></div>
-        <div class="summary-grid" id="injuriesSummary" aria-busy="true" aria-live="polite">
-          <div class="summary-card summary-skeleton" aria-hidden="true">
-            <span class="k">Lesiones</span><span class="v">—</span><span class="s">Cargando</span>
-          </div>
-          <div class="summary-card summary-skeleton" aria-hidden="true">
-            <span class="k">Equipos</span><span class="v">—</span><span class="s">Cargando</span>
-          </div>
-          <div class="summary-card summary-skeleton" aria-hidden="true">
-            <span class="k">Bajas</span><span class="v">—</span><span class="s">Cargando</span>
-          </div>
-          <div class="summary-card summary-skeleton" aria-hidden="true">
-            <span class="k">Fuente</span><span class="v">—</span><span class="s">Cargando</span>
-          </div>
-        </div>
-        <div id="injuriesModelNote" class="injury-model-note"></div>
-        <div id="injuriesList" class="injury-list" aria-live="polite"></div>
-        <p class="table-note" id="injuriesNote"></p>
-      </section>
-
       <section id="tab-props" class="tab-panel props-page" role="tabpanel" aria-labelledby="tab-btn-props" hidden>
         <div class="section-head props-page-head">
           <div>
