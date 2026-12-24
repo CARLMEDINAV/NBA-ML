@@ -1409,6 +1409,10 @@ async function loadProps(silent = false) {
     const praMetrics = data.pra_metrics || {};
     $("#propsRange").textContent = `${data.start} → ${data.end}`;
     const games = data.games || [];
+    const excludedInjuries = games.flatMap((game) => game.excluded_injured_players || []);
+    const injuryNotice = excludedInjuries.length
+      ? `Se excluyeron ${excludedInjuries.length} jugadores con baja confirmada (OUT); sus compañeros reciben ajustes históricos cuando existe muestra suficiente.`
+      : "";
     const players = games.flatMap((game) =>
       (game.players || []).map((player) => ({ ...player, game }))
     );
@@ -1419,7 +1423,7 @@ async function loadProps(silent = false) {
     const missingTeamsText = missingTeams.length
       ? `Aún no hay minutos en 2026-27 para ${missingTeams.join(", ")}; esos equipos aparecen sin proyecciones hasta que jueguen.`
       : "";
-    notice($("#propsNotice"), [data.warning, missingTeamsText].filter(Boolean).join(" "));
+    notice($("#propsNotice"), [data.warning, missingTeamsText, injuryNotice].filter(Boolean).join(" "));
 
     state.props.players = players;
     populatePropsGameFilters();
